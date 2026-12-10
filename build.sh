@@ -1,0 +1,34 @@
+#!/bin/sh
+# Builds Tether.app in ./build. Usage: ./build.sh [--install]  (--install copies it to /Applications)
+set -e
+cd "$(dirname "$0")"
+swift build -c release --product Tether
+APP=build/Tether.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/Tether "$APP/Contents/MacOS/Tether"
+[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Tether</string>
+  <key>CFBundleDisplayName</key><string>Tether</string>
+  <key>CFBundleIdentifier</key><string>com.local.tether</string>
+  <key>CFBundleExecutable</key><string>Tether</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSCameraUsageDescription</key><string>Tether connects to your LUMIX camera over USB for live view and capture.</string>
+</dict></plist>
+PLIST
+codesign --force --deep -s - "$APP"
+echo "Built $APP"
+if [ "$1" = "--install" ]; then
+  rm -rf /Applications/Tether.app && cp -R "$APP" /Applications/ && echo "Installed /Applications/Tether.app"
+fi

@@ -1,0 +1,56 @@
+# GH5 Native Tether
+
+A minimal, native macOS app for tethered shooting with a Panasonic LUMIX GH5: smooth live view with a LUT, a big shutter button, and a film strip of the photos you've taken this session.
+
+It talks to the camera through macOS's own camera service (ImageCaptureCore), so it works alongside `ptpcamerad` instead of fighting it. No gphoto2, no mounting, no setup.
+
+## Features
+
+- **Live view** at the camera's maximum: 1280×960 at 30 fps.
+- **LUTs on live view:** a built-in approximate V-Log L → Rec.709 conversion, or import your own `.cube` files.
+- **Focus check:** zoom up to 8× (pinch, ⌥-scroll, double-click, or the zoom button), drag to pan. The GH5's own MF Assist magnification and focus peaking come through too.
+- **Shutter** from the app or the camera; RAW files download automatically to `~/Pictures/Tether/<date>/`.
+- **Film strip** of this session's photos; click one to review it large, click **LIVE** to go back.
+
+See [DESIGN.md](DESIGN.md) for the design.
+
+## Requirements
+
+- macOS 14 or later (Liquid Glass controls on macOS 26)
+- Xcode or the Xcode command line tools (Swift 5.10+)
+- A Panasonic GH5 over USB, with **USB Mode** set to **PC (Tether)**. Other LUMIX models that use the same PTP commands may work but are untested.
+
+## Build
+
+```sh
+./build.sh            # builds build/Tether.app
+./build.sh --install  # also copies it to /Applications
+```
+
+Quit LUMIX Tether and other camera apps before opening Tether; only one app can control the camera at a time.
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| Space | Take photo |
+| ← / → | Previous / next photo |
+| Esc | Back to live view |
+| G | Grid |
+| Z | Cycle zoom |
+| ⌘O | Import LUT |
+
+## Known limitations
+
+- Reviewed photos use the 1920×1440 preview embedded in the RAW file, so zooming far into a reviewed photo is soft.
+- Starting the camera's MF Assist magnification from the app isn't supported; turn the focus ring in MF mode.
+
+## How it works
+
+Panasonic's vendor PTP operations (live view `0x9412`/`0x9706`, live view size `0x9414`/`0x9415`, capture `0x9404`, object-added events `0xC108`/`0xC109`) are documented in [libgphoto2](https://github.com/gphoto/libgphoto2). [S1H Native Tether](https://github.com/easonzhangbin/lumix-tether-macos-fix) (MIT) showed the live view size sequence works over a direct connection. This project is written from scratch and contains no Panasonic code.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+Not affiliated with or endorsed by Panasonic. LUMIX is a trademark of Panasonic Holdings Corporation.

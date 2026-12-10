@@ -1,0 +1,103 @@
+# Tether — Design
+
+A minimal Mac app for tethered shooting with a Panasonic LUMIX (built and tested on the GH5).
+It does one thing: show a sharp, smooth live view, take photos, and let you glance back at them.
+
+## Principles
+
+1. **The picture is the interface.** Live view fills the window. Everything else floats over it or tucks under it.
+2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one muted accent used sparingly.
+3. **Neutral where color matters.** The image area is pure neutral black so it never tints your judgment of color. Warm tones live only in the chrome around it.
+4. **Familiar controls.** The shooting controls follow the latest iOS Camera app: a big white shutter centered at the bottom, small round glass buttons to either side, and a small mode label above the shutter.
+5. **Nothing to set up.** Plug in the camera and it connects. No mounting, no panels, no settings to redo on each launch.
+
+## Layout
+
+```
+┌──────────────────────────────────────────────────────┐
+│                  ( ● DC-GH5 · 30 fps )               │  status pill (glass, top center)
+│                                                      │
+│                                                      │
+│                    LIVE VIEW                         │  fills the area, aspect-fit, neutral black
+│                                                      │
+│                    V-LOG → 709                       │  mode label (current LUT)
+│          (◐) (#)      ◯      (2×) (▢)                │  glass icons · shutter · glass icons
+├──────────────────────────────────────────────────────┤
+│ [■][■][■][■][■][■]                          [● LIVE] │  film strip
+└──────────────────────────────────────────────────────┘
+```
+
+### Live view
+- Fills everything above the film strip, aspect-fit on neutral black (`#000`).
+- **Focus check:** pinch or scroll to zoom up to 8×, drag to pan, double-click to punch in at a point (double-click again to return to fit). The **2×** button cycles 1× → 2× → 4×.
+- The camera's own MF Assist magnification and focus peaking come through as part of the picture.
+- Optional rule-of-thirds grid: hairlines at 25% white.
+
+### Shooting controls (over the live view, bottom center)
+- **Shutter:** 66pt white disc inside a 78pt white ring with a 4pt gap. It shrinks slightly while pressed. A brief dark flash over the image confirms the shot. It's dimmed and disabled when no camera is connected.
+- **Left of shutter:** LUT menu (filters icon), grid toggle.
+- **Right of shutter:** zoom (shows the current level: 1×, 2×, 4×), open session folder.
+- Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
+- **Mode label:** above the shutter, the current LUT name in small tracked capitals in the accent color ("V-LOG → 709"), or "NO LUT" in secondary text.
+
+### Status pill (top center)
+- Glass capsule with a 7pt dot and the camera name, plus the live frame rate.
+- Dot: green = connected, amber = connecting, gray = searching.
+- While reviewing a photo, it shows the file name and position instead ("P1000123.RW2 · 4 of 12").
+- Errors appear as a second, red-tinted pill under it for a few seconds.
+
+### Film strip (bottom edge)
+- An 88pt band in the chrome color, with a hairline on top.
+- Thumbnails for this session's photos, oldest on the left, 4:3 at 72×54pt, 6pt corners, 6pt apart.
+- A photo that's still downloading shows as a dark tile with a small spinner.
+- **The last item is always LIVE:** a tile with a tiny moving live view, a red dot and the word LIVE. Clicking it returns to live view.
+- Clicking a photo shows it large in place of the live view. The selected tile gets a 2pt accent ring.
+- New photos slide in and the strip scrolls to keep LIVE in view.
+
+### Review
+- The photo replaces the live view in the same frame, with the same zoom and pan as live view for checking focus.
+- The current LUT is applied, so the photo looks the way it did in live view.
+- Taking a photo while reviewing jumps back to live view first.
+
+## Color
+
+| Token | Value | Use |
+|---|---|---|
+| `image` | `#000000` | Live view and review background |
+| `chrome` | `#1F1E1D` | Film strip and window chrome |
+| `chromeLine` | `#FFFFFF` at 8% | Hairlines |
+| `text` | `#ECE9E2` | Primary text |
+| `textSecondary` | `#9C9A92` | Secondary text |
+| `accent` | `#D97757` | Selection ring, active LUT label |
+| `live` | `#FF453A` | LIVE dot |
+| `ok` / `busy` | `#32D74B` / `#FFD60A` | Status dot |
+
+## Type
+- SF Pro (system). Status pill 12pt medium. Mode label 11pt semibold, uppercase, 1.2pt tracking. Empty state 17pt semibold title over 13pt secondary.
+
+## Motion
+- Selection changes and new strip items: 0.25s ease-out (spring with no bounce).
+- Shutter press: scale to 0.92, then back.
+- Shot flash: black at 55% fading out over 0.25s.
+- No animation on live frames themselves.
+
+## Keyboard
+| Key | Action |
+|---|---|
+| Space | Take photo |
+| ← / → | Previous / next item in the strip |
+| Esc | Back to live view |
+| G | Grid on/off |
+| Z | Cycle zoom |
+| ⌘O | Import a .cube LUT |
+
+## States
+- **Searching:** centered aperture icon, "Connect your LUMIX", and a short hint (turn it on, plug in USB, quit LUMIX Tether).
+- **Connecting:** same, with "Connecting to DC-GH5…".
+- **Live:** the normal layout.
+- **Camera unplugged:** back to Searching; the session's photos stay in the strip.
+
+## Files
+- Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`.
+- Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
+- Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.

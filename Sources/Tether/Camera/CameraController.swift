@@ -1,0 +1,370 @@
+import AppKit
+import Foundation
+import ImageCaptureCore
+
+/// Runs PTP commands one at a time, in the order they were requested.
+/// Live view frames, captures and downloads interleave through this.
+@MainActor
+final class PTPQueue {
+    private var tail: Task<Void, Never>?
+
+    func run<T>(_ operation: @escaping @MainActor () async throws -> T) async throws -> T {
+        let previous = tail
+        let task = Task { @MainActor () async throws -> T in
+            await previous?.value
+            return try await operation()
+        }
+        tail = Task { @MainActor in _ = try? await task.value }
+        return try await task.value
+    }
+}
+
+enum CameraError: LocalizedError {
+    case notConnected
+    case camera(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .notConnected: return "No camera connected."
+        case .camera(let message): return message
+        }
+    }
+}
+
+/// Talks to a Panasonic LUMIX through macOS's own camera service (ImageCaptureCore),
+/// so it coexists with ptpcamerad instead of fighting it.
+@MainActor
+final class CameraController: NSObject, ObservableObject {
+    enum State: Equatable {
+        case searching
+        case connecting(String)
+        case live(String)
+    }
+
+    @Published private(set) var state: State = .searching
+    @Published private(set) var fps: Int = 0
+    @Published private(set) var liveSize: CGSize = .zero
+
+    /// A live view JPEG, delivered on the main thread.
+    var onFrame: ((Data) -> Void)?
+    var onDownloadBegan: ((String) -> Void)?
+    var onDownloaded: ((URL) -> Void)?
+    var onDownloadFailed: ((String) -> Void)?
+    var onError: ((String) -> Void)?
+    var destinationFolder: () -> URL = { FileManager.default.temporaryDirectory }
+
+    private let browser = ICDeviceBrowser()
+    private var camera: ICCameraDevice?
+    private var queue = PTPQueue()
+    private var liveTask: Task<Void, Never>?
+    private var framesThisSecond = 0
+    private var fpsTimer: Timer?
+
+    private var knownHandles: Set<UInt32>?
+    private var inFlight = Set<UInt32>()
+    private var finished = Set<UInt32>()
+    /// "name|size" of files saved or being saved, so one photo announced by two events is saved once.
+    private var savedFiles = Set<String>()
+    private var lastObjectEvent = Date.distantPast
+
+    private static let chunkSize: UInt32 = 2 * 1024 * 1024
+    private static let panasonicVendorID = 0x04DA
+
+    var isLive: Bool { if case .live = state { return true } else { return false } }
+
+    func start() {
+        browser.delegate = self
+        browser.browsedDeviceTypeMask = ICDeviceTypeMask(
+            rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
+        browser.start()
+        fpsTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.fps = self.framesThisSecond
+                self.framesThisSecond = 0
+            }
+        }
+    }
+
+    // MARK: Commands
+
+    @discardableResult
+    private func send(_ op: UInt16, _ params: [UInt32] = [], data: Data? = nil) async throws -> PTPReply {
+        guard let camera else { throw CameraError.notConnected }
+        return try await queue.run {
+            let (inData, response) = try await camera.requestSendPTPCommand(PTP.command(op, params), outData: data)
+            return PTPReply(response: response, data: inData)
+        }
+    }
+
+    /// Retries while the camera reports busy (or the new object isn't ready yet).
+    private func sendWhenReady(_ op: UInt16, _ params: [UInt32], timeout: TimeInterval = 8) async throws -> PTPReply {
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            let reply = try await send(op, params)
+            let retryable = reply.code == PTPCode.deviceBusy || reply.code == PTPCode.invalidObjectHandle
+            if !retryable || Date() > deadline { return reply }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    // MARK: Live view
+
+    private func startLiveView() {
+        liveTask?.cancel()
+        liveTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await self.selectLargestLiveViewSize()
+                let start = try await self.send(PTPOp.panasonicLiveView, [0x0d00_0010])
+                guard start.ok else {
+                    self.onError?(String(format: "The camera refused live view (0x%04X).", start.code))
+                    return
+                }
+                try await Task.sleep(nanoseconds: 300_000_000)
+                Task { await self.loadKnownHandles() }
+                var misses = 0
+                while !Task.isCancelled {
+                    let reply = try await self.send(PTPOp.panasonicLiveViewImage)
+                    if reply.ok, let jpeg = PTP.extractJPEG(reply.data) {
+                        misses = 0
+                        self.framesThisSecond += 1
+                        self.onFrame?(jpeg)
+                    } else {
+                        misses += 1
+                        if misses % 30 == 0 { _ = try? await self.send(PTPOp.panasonicLiveView, [0x0d00_0010]) }
+                        try await Task.sleep(nanoseconds: 33_000_000)
+                    }
+                }
+            } catch is CancellationError {
+            } catch {
+                if self.camera != nil { self.onError?("Live view stopped: \(error.localizedDescription)") }
+            }
+        }
+    }
+
+    private func selectLargestLiveViewSize() async throws {
+        let list = try await send(PTPOp.panasonicGetLiveViewParams, [0x0d80_0012])
+        let current = try await send(PTPOp.panasonicGetLiveViewParams, [0x0d80_0011])
+        let formats = list.ok ? LiveViewFormat.parseList(list.data) : []
+        let now = current.ok ? LiveViewFormat.parseCurrent(current.data) : nil
+        guard let best = formats.max(by: { $0.area < $1.area }) else { return }
+        if let now, now.width == best.width, now.height == best.height {
+            liveSize = CGSize(width: Int(now.width), height: Int(now.height))
+            return
+        }
+        let set = try await send(PTPOp.panasonicSetLiveViewParams, [0x0d80_0011], data: best.setPayload)
+        if set.ok { liveSize = CGSize(width: Int(best.width), height: Int(best.height)) }
+    }
+
+    func shutdown() async {
+        liveTask?.cancel()
+        liveTask = nil
+        guard let camera else { return }
+        _ = try? await send(PTPOp.panasonicLiveView, [0x0d00_0011])
+        _ = try? await camera.requestCloseSession()
+    }
+
+    // MARK: Capture
+
+    func capture() {
+        guard camera != nil, isLive else { return }
+        let pressed = Date()
+        Task { @MainActor in
+            do {
+                let reply = try await self.send(PTPOp.panasonicInitiateCapture, [0x0300_0011])
+                guard reply.ok else {
+                    self.onError?(String(format: "The camera didn't take the photo (0x%04X). Check that it isn't in playback or a menu.", reply.code))
+                    return
+                }
+                // Normally the camera announces the new file with an event. If it doesn't, look for it.
+                try await Task.sleep(nanoseconds: 6_000_000_000)
+                if self.lastObjectEvent < pressed { await self.pollForNewObjects() }
+            } catch {
+                self.onError?("Couldn't take the photo: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func objectHandles() async throws -> Set<UInt32>? {
+        let reply = try await send(PTPOp.getObjectHandles, [0xFFFF_FFFF, 0, 0])
+        guard reply.ok else { return nil }
+        let r = ByteReader(reply.data)
+        let n = Int(r.u32(0))
+        return Set((0..<n).map { r.u32(4 + $0 * 4) })
+    }
+
+    private func loadKnownHandles() async {
+        if knownHandles == nil, let handles = try? await objectHandles() { knownHandles = handles }
+    }
+
+    private func pollForNewObjects() async {
+        guard let known = knownHandles, let now = try? await objectHandles() else {
+            await loadKnownHandles()
+            return
+        }
+        for handle in now.subtracting(known).subtracting(inFlight).sorted() {
+            download(handle, volatile: false)
+        }
+    }
+
+    // MARK: Events and downloads
+
+    fileprivate func handle(event data: Data) {
+        guard let event = PTPEvent(data) else { return }
+        switch event.code {
+        case PTPEventCode.panasonicObjectAdded, PTPEventCode.objectAdded, PTPEventCode.panasonicObjectAddedSDRAM:
+            guard let handle = event.params.first, handle != 0, handle != .max else { return }
+            lastObjectEvent = Date()
+            download(handle, volatile: event.code == PTPEventCode.panasonicObjectAddedSDRAM)
+        default:
+            break
+        }
+    }
+
+    private func download(_ handle: UInt32, volatile: Bool) {
+        guard !inFlight.contains(handle), volatile || !finished.contains(handle) else { return }
+        inFlight.insert(handle)
+        Task { @MainActor in
+            defer { self.inFlight.remove(handle) }
+            var name = "photo"
+            do {
+                let infoReply = try await self.sendWhenReady(PTPOp.getObjectInfo, [handle])
+                guard infoReply.ok, let info = PTPObjectInfo(infoReply.data), !info.isFolder else { return }
+                name = info.filename.isEmpty ? String(format: "IMG_%08X", handle) : info.filename
+                let key = "\(name)|\(info.size)"
+                guard !self.savedFiles.contains(key) else { return }
+                self.savedFiles.insert(key)
+                self.knownHandles?.insert(handle)
+                if !volatile { self.finished.insert(handle) }
+                self.onDownloadBegan?(name)
+
+                var bytes = Data(capacity: Int(info.size))
+                var offset: UInt32 = 0
+                while offset < info.size {
+                    let count = min(Self.chunkSize, info.size - offset)
+                    let part = try await self.sendWhenReady(PTPOp.getPartialObject, [handle, offset, count])
+                    if part.code == PTPCode.operationNotSupported, offset == 0 {
+                        let whole = try await self.sendWhenReady(PTPOp.getObject, [handle], timeout: 30)
+                        guard whole.ok else { throw CameraError.camera(String(format: "0x%04X", whole.code)) }
+                        bytes = whole.data
+                        break
+                    }
+                    guard part.ok, !part.data.isEmpty else {
+                        throw CameraError.camera(String(format: "transfer stopped (0x%04X)", part.code))
+                    }
+                    bytes.append(part.data)
+                    offset += UInt32(part.data.count)
+                }
+
+                let url = Self.uniqueURL(in: self.destinationFolder(), name: name)
+                try bytes.write(to: url, options: .atomic)
+                self.onDownloaded?(url)
+            } catch {
+                self.savedFiles = self.savedFiles.filter { !$0.hasPrefix(name + "|") }
+                self.onDownloadFailed?(name)
+                self.onError?("Couldn't download \(name): \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private static func uniqueURL(in folder: URL, name: String) -> URL {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var url = folder.appendingPathComponent(name)
+        let stem = url.deletingPathExtension().lastPathComponent
+        let ext = url.pathExtension
+        var n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appendingPathComponent("\(stem)-\(n)").appendingPathExtension(ext)
+            n += 1
+        }
+        return url
+    }
+
+    // MARK: Connection lifecycle
+
+    fileprivate func adopt(_ device: ICCameraDevice) {
+        guard camera == nil else { return }
+        if device.usbVendorID != 0, device.usbVendorID != Self.panasonicVendorID {
+            onError?("\(device.name ?? "This camera") isn't a Panasonic LUMIX. Tether only supports LUMIX cameras.")
+            return
+        }
+        camera = device
+        queue = PTPQueue()
+        state = .connecting(device.name ?? "camera")
+        device.delegate = self
+        device.requestOpenSession()
+    }
+
+    fileprivate func ready(_ device: ICCameraDevice) {
+        guard device == camera else { return }
+        state = .live(device.name ?? "LUMIX")
+        startLiveView()
+    }
+
+    fileprivate func lost(_ device: ICDevice) {
+        guard device == camera else { return }
+        liveTask?.cancel()
+        liveTask = nil
+        camera = nil
+        knownHandles = nil
+        finished.removeAll()
+        savedFiles.removeAll()
+        state = .searching
+        fps = 0
+    }
+}
+
+// MARK: - ImageCaptureCore delegates
+
+extension CameraController: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
+    nonisolated func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
+        guard let camera = device as? ICCameraDevice else { return }
+        onMain { self.adopt(camera) }
+    }
+
+    nonisolated func deviceBrowser(_ browser: ICDeviceBrowser, didRemove device: ICDevice, moreGoing: Bool) {
+        onMain { self.lost(device) }
+    }
+
+    nonisolated func didRemove(_ device: ICDevice) {
+        onMain { self.lost(device) }
+    }
+
+    nonisolated func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {
+        guard let error else { return }
+        onMain {
+            self.onError?("Couldn't open the camera: \(error.localizedDescription). Quit LUMIX Tether or other camera apps and replug the camera.")
+            self.lost(device)
+        }
+    }
+
+    nonisolated func deviceDidBecomeReady(withCompleteContentCatalog device: ICCameraDevice) {
+        onMain { self.ready(device) }
+    }
+
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didReceivePTPEvent eventData: Data) {
+        onMain { self.handle(event: eventData) }
+    }
+
+    nonisolated func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {}
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didAdd items: [ICCameraItem]) {}
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didRemove items: [ICCameraItem]) {}
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didReceiveThumbnail thumbnail: CGImage?, for item: ICCameraItem, error: Error?) {}
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didReceiveMetadata metadata: [AnyHashable: Any]?, for item: ICCameraItem, error: Error?) {}
+    nonisolated func cameraDevice(_ camera: ICCameraDevice, didRenameItems items: [ICCameraItem]) {}
+    nonisolated func cameraDeviceDidChangeCapability(_ camera: ICCameraDevice) {}
+    nonisolated func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) {}
+    nonisolated func cameraDeviceDidEnableAccessRestriction(_ device: ICDevice) {}
+}
+
+extension CameraController {
+    /// ImageCaptureCore normally calls delegates on the main thread; hop there if it doesn't.
+    nonisolated fileprivate func onMain(_ body: @escaping @MainActor () -> Void) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated(body)
+        } else {
+            DispatchQueue.main.async { MainActor.assumeIsolated(body) }
+        }
+    }
+}
