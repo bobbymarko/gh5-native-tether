@@ -68,6 +68,17 @@ struct TetherApp: App {
                     Button("Reject") { model.rate(Sidecar.reject) }
                 }
                 Divider()
+                Button("Open in \(model.handoff.editor?.name ?? "Editor")") { model.openInEditor() }
+                    .keyboardShortcut("e")
+                    .disabled(model.handoff.editor == nil)
+                Picker("Editor", selection: Binding(get: { model.handoff.editorID }, set: { model.handoff.editorID = $0 })) {
+                    ForEach(Editor.installed) { Text($0.name).tag($0.id) }
+                }
+                if let drop = model.handoff.dropFolder {
+                    Button("Stop Copying to “\(drop.lastPathComponent)”") { model.handoff.stopCopying() }
+                } else {
+                    Button("Copy Each Photo to a Folder…") { model.handoff.chooseDropFolder() }
+                }
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }

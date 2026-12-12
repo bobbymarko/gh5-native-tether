@@ -8,6 +8,7 @@ final class AppModel: ObservableObject {
     let camera = CameraController()
     let session = SessionStore()
     let naming = Naming()
+    let handoff = Handoff()
     let stack = FocusStack()
     let luts = LUTStore()
     let renderer = FrameRenderer()
@@ -113,6 +114,9 @@ final class AppModel: ObservableObject {
         camera.onDownloadBegan = { [session] in session.downloadBegan($0) }
         camera.onDownloaded = { [weak self, session] url in
             session.downloaded(url)
+            do { try self?.handoff.copyToDrop(url) } catch {
+                self?.show("Couldn't copy \(url.lastPathComponent) to the drop folder: \(error.localizedDescription)")
+            }
             if let self, self.reviewAfterShot, !self.stack.isRunning {
                 let id = (url.lastPathComponent as NSString).deletingPathExtension
                 withAnimation(.smooth(duration: 0.25)) { session.selectedID = id }
@@ -171,6 +175,7 @@ final class AppModel: ObservableObject {
         camera.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         stack.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         naming.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        handoff.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         luts.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
     }
@@ -295,6 +300,12 @@ final class AppModel: ObservableObject {
         } catch {
             show("Couldn't save the rating: \(error.localizedDescription)")
         }
+    }
+
+    /// Opens the photo under review in the editor; in live view, the folder photos are going to.
+    func openInEditor() {
+        let target = session.selectedShot?.bestFile ?? shootFolder
+        handoff.open([target]) { [weak self] in self?.show($0) }
     }
 
     // MARK: Overlays

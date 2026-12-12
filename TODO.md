@@ -57,7 +57,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 7. **Strobes**
    - [x] Strobe-friendly workflow: Review Each Photo (V) shows every new photo as soon as it downloads; settings, histogram and clipping work in review, and Space shoots again from there. README explains Constant Preview.
 8. **Handoff to an editor**
-   - [ ] Clean drop folder for Lightroom Classic Auto Import, and an "Open in darktable" action.
+   - [x] Copy Each Photo to a Folder… (for Lightroom Classic's Auto Import, which moves files out of its watched folder, so Tether keeps its own copy), and Open in darktable / Lightroom Classic / Photoshop / Preview (⌘E): the photo under review, or in live view the folder photos are going to.
 9. **Client display**
    - [ ] Show the latest shot full-screen on an external monitor.
 

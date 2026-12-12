@@ -122,6 +122,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | X | Reject |
 | V | Review each photo as it downloads (for strobes) |
 | ⌘N | Name photos by product |
+| ⌘E | Open in the chosen editor |
 | R | Pin or unpin the selected (or latest) shot as the ghost |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |
@@ -136,6 +137,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Files
 - Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`, or as `<product>_001.RW2` in `<yyyy-mm-dd>/<product>/` when named by product.
 - Ratings go to XMP sidecars beside the photo: `name.xmp` and `name.RW2.xmp`.
+- With a drop folder chosen, each download is also copied there (a name clash gets `-2`, `-3`).
 - Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
 - The overlay template is copied to `~/Library/Application Support/Tether/Overlay.png`.
 - Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.

@@ -22,6 +22,11 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 2. In Tether, turn on **Camera ▸ Review Each Photo** (V). Each photo opens full size as soon as it downloads.
 3. Check it with the histogram (H), clipping warnings (C) and the RGB readout (I), change aperture or ISO in the settings row, and press Space to shoot again. Esc goes back to live view.
 
+## Handing off to an editor
+
+- **Camera ▸ Open in darktable** (⌘E) opens the photo you're reviewing, or in live view the folder photos are going to. Pick another installed editor (Lightroom Classic, Photoshop, Preview) under **Camera ▸ Editor**.
+- **Camera ▸ Copy Each Photo to a Folder…** copies every download into a folder of your choice. Point Lightroom Classic's **File ▸ Auto Import** at it: Lightroom moves files out of that folder as it imports them, and Tether keeps its own copy.
+
 ## Requirements
 
 - macOS 14 or later (Liquid Glass controls on macOS 26)
