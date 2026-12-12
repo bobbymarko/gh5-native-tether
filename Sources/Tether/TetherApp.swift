@@ -17,6 +17,14 @@ struct TetherApp: App {
         .defaultSize(width: 1280, height: 1000)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .windowList) {
+                Toggle("Client Display", isOn: Binding(
+                    get: { model.client.isOpen },
+                    set: { _ in model.client.toggle(mainWindow: NSApp.windows.first { $0.identifier?.rawValue == "main" } ?? NSApp.mainWindow) }
+                ))
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                Divider()
+            }
             CommandMenu("Camera") {
                 Button("Take Photo") { model.capture() }
                     .disabled(!model.camera.isLive)

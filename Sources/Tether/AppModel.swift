@@ -9,6 +9,7 @@ final class AppModel: ObservableObject {
     let session = SessionStore()
     let naming = Naming()
     let handoff = Handoff()
+    let client = ClientDisplay()
     let stack = FocusStack()
     let luts = LUTStore()
     let renderer = FrameRenderer()
@@ -103,8 +104,9 @@ final class AppModel: ObservableObject {
         camera.onFrame = { [weak self] jpeg in
             guard let self else { return }
             self.latestJPEG = jpeg
-            self.renderer.renderLive(jpeg) { image, histogram in
+            self.renderer.renderLive(jpeg) { image, histogram, clean in
                 self.liveCanvas.view?.image = image
+                if let clean, self.session.selectedID == nil { self.client.image = clean }
                 if let histogram, self.frameCount % 2 == 0 { self.liveHistogram = histogram }
                 if self.frameCount % 5 == 0, self.session.selectedID == nil { self.updateReadout() }
                 self.frameCount += 1
@@ -176,6 +178,11 @@ final class AppModel: ObservableObject {
         stack.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         naming.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         handoff.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        client.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        client.$isOpen.sink { [weak self] open in
+            self?.renderer.setClean(open)
+            if open { DispatchQueue.main.async { self?.loadReview() } }
+        }.store(in: &bag)
         session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         luts.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
     }
@@ -468,11 +475,14 @@ final class AppModel: ObservableObject {
             return
         }
         let renderer = self.renderer
+        let forClient = client.isOpen
         DispatchQueue.global(qos: .userInitiated).async {
             let base = StillLoader.image(at: file, maxPixel: 4096)
             let result = base.map { renderer.review($0) }
+            let clean = forClient ? base.map { renderer.grade($0) } : nil
             DispatchQueue.main.async {
                 guard token == self.reviewToken else { return }
+                if let clean { self.client.image = clean }
                 self.reviewImageBase = base
                 self.reviewCanvas.view?.image = result?.0
                 self.reviewHistogram = result?.1

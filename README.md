@@ -27,6 +27,10 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 - **Camera ▸ Open in darktable** (⌘E) opens the photo you're reviewing, or in live view the folder photos are going to. Pick another installed editor (Lightroom Classic, Photoshop, Preview) under **Camera ▸ Editor**.
 - **Camera ▸ Copy Each Photo to a Folder…** copies every download into a folder of your choice. Point Lightroom Classic's **File ▸ Auto Import** at it: Lightroom moves files out of that folder as it imports them, and Tether keeps its own copy.
 
+## Client display
+
+**Window ▸ Client Display** (⇧⌘D) shows the picture on its own, full screen on a second monitor: live view, or whichever photo you're reviewing, with the LUT but no controls, peaking or clipping marks. The GH5 draws zebras and MF Assist into its live view, so turn those off on the camera while a client is watching.
+
 ## Requirements
 
 - macOS 14 or later (Liquid Glass controls on macOS 26)

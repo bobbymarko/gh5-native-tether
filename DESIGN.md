@@ -54,6 +54,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Exposure checks:** a histogram in a small glass panel at the top right (red, green and blue drawn additively, so where they overlap it's white); clipping warnings painted over the picture (blown highlights red, crushed shadows blue); and an RGB readout beside the pointer, `R 222  G 211  B 214`, in semibold monospaced digits with the tight text shadow. All three are measured on the graded picture. They're in the Overlays menu, on H, C and I.
 - **Product name:** when photos are named by product, the name shows at the end of the settings row in tracked capitals (`MUG-BLUE`), in primary text; click it to change it.
 - **Ratings in the strip:** stars in the accent color at the bottom left of a tile; a rejected tile is darkened with an × in the middle. Tiles touch, with no gaps.
+- **Client display:** a second window with nothing but the picture, fitted on black: live view, or the photo being reviewed. No controls, peaking, clipping marks or overlays. On a second display it fills the screen with no title bar; with one display it's a plain window you can drag or make full screen. Esc closes it.
 - **Overlays button** (second from the left, `square.on.square.dashed`; accent when any overlay is on): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
 - **Focus stack:** a stack button right of the eyedropper opens a one-line glass capsule above the settings row: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
 - **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
@@ -123,6 +124,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | V | Review each photo as it downloads (for strobes) |
 | ⌘N | Name photos by product |
 | ⌘E | Open in the chosen editor |
+| ⇧⌘D | Client display |
 | R | Pin or unpin the selected (or latest) shot as the ghost |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |

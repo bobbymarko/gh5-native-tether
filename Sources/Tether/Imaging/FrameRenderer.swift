@@ -12,6 +12,7 @@ final class FrameRenderer: @unchecked Sendable {
     private var peaking: CIColor?
     private var clipping = false
     private var wantsHistogram = false
+    private var wantsClean = false
     /// Reads histograms and pixels as plain numbers, with no color management.
     private let measureContext = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
     private var busy = false
@@ -39,13 +40,18 @@ final class FrameRenderer: @unchecked Sendable {
         lock.lock(); clipping = on; lock.unlock()
     }
 
+    /// Also render live frames without peaking or clipping marks (for the client display).
+    func setClean(_ on: Bool) {
+        lock.lock(); wantsClean = on; lock.unlock()
+    }
+
     func setHistogram(_ on: Bool) {
         lock.lock(); wantsHistogram = on; lock.unlock()
     }
 
     /// Renders a live frame off the main thread. Frames that arrive while one is still rendering are dropped.
     /// The histogram is of the graded picture, before peaking and clipping marks, and nil when it's off.
-    func renderLive(_ jpeg: Data, completion: @escaping @MainActor (CGImage, Histogram?) -> Void) {
+    func renderLive(_ jpeg: Data, completion: @escaping @MainActor (CGImage, Histogram?, CGImage?) -> Void) {
         lock.lock()
         if busy { lock.unlock(); return }
         busy = true
@@ -53,9 +59,10 @@ final class FrameRenderer: @unchecked Sendable {
         queue.async { [self] in
             defer { lock.lock(); busy = false; lock.unlock() }
             guard let image = CIImage(data: jpeg), let output = render(image, peaking: true, marks: true) else { return }
-            lock.lock(); let wants = wantsHistogram; lock.unlock()
+            lock.lock(); let wants = wantsHistogram; let clean = wantsClean; lock.unlock()
             let histogram = wants ? self.histogram(of: graded(image)) : nil
-            DispatchQueue.main.async { completion(output, histogram) }
+            let plain = clean ? render(image) : nil
+            DispatchQueue.main.async { completion(output, histogram, plain) }
         }
     }
 
