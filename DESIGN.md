@@ -120,6 +120,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | I | RGB readout |
 | 1–5 / 0 | Star the photo under review (or the latest), clear stars |
 | X | Reject |
+| V | Review each photo as it downloads (for strobes) |
 | ⌘N | Name photos by product |
 | R | Pin or unpin the selected (or latest) shot as the ghost |
 | Z | Cycle zoom |

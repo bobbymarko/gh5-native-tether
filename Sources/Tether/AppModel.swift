@@ -27,6 +27,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var balancing = false
     /// Focusing from a click, or nudging focus.
     @Published private(set) var focusing = false
+    /// Show each new photo as soon as it downloads: the strobe loop of shoot, look, adjust, shoot again.
+    @Published var reviewAfterShot = UserDefaults.standard.bool(forKey: "reviewAfterShot") {
+        didSet { UserDefaults.standard.set(reviewAfterShot, forKey: "reviewAfterShot") }
+    }
+
     // Exposure checks
     @Published var showHistogram = UserDefaults.standard.bool(forKey: "showHistogram") {
         didSet { UserDefaults.standard.set(showHistogram, forKey: "showHistogram"); renderer.setHistogram(showHistogram); refreshReview() }
@@ -108,6 +113,10 @@ final class AppModel: ObservableObject {
         camera.onDownloadBegan = { [session] in session.downloadBegan($0) }
         camera.onDownloaded = { [weak self, session] url in
             session.downloaded(url)
+            if let self, self.reviewAfterShot, !self.stack.isRunning {
+                let id = (url.lastPathComponent as NSString).deletingPathExtension
+                withAnimation(.smooth(duration: 0.25)) { session.selectedID = id }
+            }
             self?.downloadWaiter?.resume()
             self?.downloadWaiter = nil
         }
@@ -539,6 +548,7 @@ final class AppModel: ObservableObject {
             case "1", "2", "3", "4", "5": self.rate(Int(event.charactersIgnoringModifiers!)!); return nil
             case "0": self.rate(0); return nil
             case "x": self.rate(Sidecar.reject); return nil
+            case "v": self.reviewAfterShot.toggle(); self.show(self.reviewAfterShot ? "Each new photo will show as soon as it downloads." : "New photos stay in the strip; live view stays up."); return nil
             case "e": self.toggleExposureLock(); return nil
             case "f": self.toggleFocusLock(); return nil
             case "[": self.nudgeFocus(near: true, coarse: false); return nil

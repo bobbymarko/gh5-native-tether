@@ -51,6 +51,8 @@ struct TetherApp: App {
                 Button(model.stack.isRunning ? "Stop Focus Stack" : "Shoot Focus Stack") { model.toggleStack() }
                     .disabled(!model.camera.isLive)
                 Divider()
+                Toggle("Review Each Photo", isOn: Binding(get: { model.reviewAfterShot }, set: { model.reviewAfterShot = $0 }))
+                Divider()
                 Toggle("Focus Peaking", isOn: Binding(get: { model.peaking }, set: { model.peaking = $0 }))
                 Picker("Peaking Color", selection: Binding(get: { model.peakingColor }, set: { model.peakingColor = $0 })) {
                     ForEach(PeakingColor.allCases) { Text($0.title).tag($0) }

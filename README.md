@@ -14,6 +14,14 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 
 See [DESIGN.md](DESIGN.md) for the design.
 
+## Shooting with strobes
+
+The live view can't show what a flash will do, so with strobes the loop is: test shot, look, adjust, shoot again.
+
+1. On the GH5, use **M** mode and turn **Constant Preview** off (Custom menu ▸ Monitor / Display). Live view then stays bright for framing and focus instead of showing your 1/200 s, f/8, ISO 200 exposure as black. Constant Preview only applies in M mode.
+2. In Tether, turn on **Camera ▸ Review Each Photo** (V). Each photo opens full size as soon as it downloads.
+3. Check it with the histogram (H), clipping warnings (C) and the RGB readout (I), change aperture or ISO in the settings row, and press Space to shoot again. Esc goes back to live view.
+
 ## Requirements
 
 - macOS 14 or later (Liquid Glass controls on macOS 26)

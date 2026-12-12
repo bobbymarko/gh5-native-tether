@@ -55,7 +55,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [x] Name shots by product or SKU with an auto counter (`mug-blue_001.RW2`), one folder per product (Camera ▸ Name Photos by Product…, ⌘N). The counter continues from files already in the folder; a RAW and its JPEG share a number.
    - [x] Star (1–5, 0 clears) or reject (X) the photo under review, or the latest in live view. Written to `name.xmp` (Lightroom) and `name.RW2.xmp` (darktable); a sidecar another app wrote only gets its rating changed.
 7. **Strobes**
-   - [ ] Strobe-friendly workflow: document the GH5's Constant Preview setting, and make "test shot, review, adjust" fast.
+   - [x] Strobe-friendly workflow: Review Each Photo (V) shows every new photo as soon as it downloads; settings, histogram and clipping work in review, and Space shoots again from there. README explains Constant Preview.
 8. **Handoff to an editor**
    - [ ] Clean drop folder for Lightroom Classic Auto Import, and an "Open in darktable" action.
 9. **Client display**
