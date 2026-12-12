@@ -44,9 +44,9 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [x] Set near and far focus points and a number of shots; the app steps focus and shoots at each step. The camera doesn't report a focus position, so the app counts its own focus moves in fine steps (a coarse step ≈ 9 fine on the 12-40); moving the focus ring by hand between marks isn't counted. MF only.
    - [x] Save each stack to its own folder (`Stack HH-mm-ss` inside the day's folder), ready for Helicon or Photoshop.
 4. **Consistency across a product line**
-   - [ ] Ghost overlay: the previous or a pinned reference shot, semi-transparent over live view.
-   - [ ] Crop guides (1:1, 4:5, 16:9) and margin guides.
-   - [ ] Custom PNG overlay template.
+   - [x] Ghost overlay: the latest or a pinned reference shot, semi-transparent (25/40/60%) over live view. O toggles, R pins the selected shot.
+   - [x] Crop guides (1:1, 4:5, 2:3, 3:2, 16:9) dim outside the crop; 5% or 10% dashed margin guides inside it.
+   - [x] Custom PNG overlay template, fitted over the picture.
 5. **Exposure checks**
    - [ ] Histogram for live view and review.
    - [ ] Highlight and shadow clipping warnings.

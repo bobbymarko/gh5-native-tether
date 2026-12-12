@@ -14,6 +14,22 @@ final class ZoomCanvasView: NSView {
     private var pendingClick: DispatchWorkItem?
     private var dragged = false
     private let marker = CALayer()
+    private let ghostLayer = CALayer()
+    private let templateLayer = CALayer()
+
+    /// A reference photo drawn semi-transparently over the image, for matching a product line's framing.
+    var ghost: CGImage? { didSet { setContents(ghostLayer, ghost) } }
+    var ghostOpacity: Float = 0.4 { didSet { ghostLayer.opacity = ghostOpacity } }
+    /// A PNG template (with transparency) drawn over the image, fitted to it.
+    var template: CGImage? { didSet { setContents(templateLayer, template) } }
+
+    private func setContents(_ layer: CALayer, _ image: CGImage?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.contents = image
+        layer.isHidden = image == nil
+        CATransaction.commit()
+    }
     private var markerPoint: CGPoint?
 
     /// When set, a click picks a point in the image (0–1, top-left origin) instead of panning.
@@ -41,6 +57,13 @@ final class ZoomCanvasView: NSView {
         imageLayer.minificationFilter = .trilinear
         imageLayer.magnificationFilter = .linear
         layer?.addSublayer(imageLayer)
+        for layer in [ghostLayer, templateLayer] {
+            layer.contentsGravity = .resize
+            layer.isHidden = true
+            imageLayer.addSublayer(layer)
+        }
+        templateLayer.contentsGravity = .resizeAspect
+        ghostLayer.opacity = ghostOpacity
         marker.bounds = CGRect(x: 0, y: 0, width: 56, height: 56)
         marker.borderWidth = 1.5
         marker.cornerRadius = 3
@@ -87,6 +110,8 @@ final class ZoomCanvasView: NSView {
             CATransaction.setDisableActions(true)
         }
         imageLayer.frame = frame
+        ghostLayer.frame = imageLayer.bounds
+        templateLayer.frame = imageLayer.bounds
         positionMarker()
         imageLayer.magnificationFilter = zoom > 1.01 ? .nearest : .linear
         CATransaction.commit()

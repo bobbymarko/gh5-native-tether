@@ -29,9 +29,7 @@ struct ShootingControls: View {
             HStack(spacing: 0) {
                 HStack(spacing: 14) {
                     LUTMenu()
-                    IconButton(symbol: "grid", active: model.showGrid, help: "Grid (G)") {
-                        model.showGrid.toggle()
-                    }
+                    OverlaysMenu()
                     IconButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") {
                         model.peaking.toggle()
                     }

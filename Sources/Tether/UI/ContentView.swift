@@ -21,6 +21,10 @@ struct ContentView: View {
                     .opacity(reviewing ? 1 : 0)
                     .allowsHitTesting(reviewing)
 
+                if model.cropRatio != .none || model.marginGuide > 0 {
+                    GuidesOverlay(crop: model.cropRatio, margin: model.marginGuide)
+                        .aspectRatio(gridAspect, contentMode: .fit)
+                }
                 if model.showGrid {
                     // Thirds of the picture itself, not of the window (which has black bars beside it).
                     GridOverlay()

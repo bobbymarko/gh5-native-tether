@@ -59,6 +59,28 @@ struct TetherApp: App {
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }
+            CommandMenu("Overlays") {
+                Toggle("Grid", isOn: Binding(get: { model.showGrid }, set: { model.showGrid = $0 }))
+                Divider()
+                Toggle("Ghost", isOn: Binding(get: { model.showGhost }, set: { model.showGhost = $0 }))
+                Button(model.pinnedShotID == nil ? "Pin Shot as Reference" : "Unpin Reference") { model.togglePin() }
+                Picker("Ghost Opacity", selection: Binding(get: { model.ghostOpacity }, set: { model.ghostOpacity = $0 })) {
+                    ForEach([0.25, 0.4, 0.6], id: \.self) { Text("\(Int($0 * 100))%").tag($0) }
+                }
+                Divider()
+                Picker("Crop Guide", selection: Binding(get: { model.cropRatio }, set: { model.cropRatio = $0 })) {
+                    ForEach(CropRatio.allCases) { Text($0.title).tag($0) }
+                }
+                Picker("Margins", selection: Binding(get: { model.marginGuide }, set: { model.marginGuide = $0 })) {
+                    Text("None").tag(0)
+                    Text("5%").tag(5)
+                    Text("10%").tag(10)
+                }
+                Divider()
+                Toggle("Template Overlay", isOn: Binding(get: { model.showTemplate }, set: { model.showTemplate = $0 }))
+                    .disabled(!model.hasTemplate)
+                Button("Choose Template PNG…") { model.chooseTemplate() }
+            }
             CommandMenu("LUT") {
                 LUTCommands(luts: model.luts)
             }

@@ -26,6 +26,25 @@ final class AppModel: ObservableObject {
     @Published private(set) var balancing = false
     /// Focusing from a click, or nudging focus.
     @Published private(set) var focusing = false
+    // Overlays
+    @Published var showGhost = false { didSet { updateGhost() } }
+    @Published var ghostOpacity = UserDefaults.standard.object(forKey: "ghostOpacity") as? Double ?? 0.4 {
+        didSet { UserDefaults.standard.set(ghostOpacity, forKey: "ghostOpacity"); liveCanvas.view?.ghostOpacity = Float(ghostOpacity) }
+    }
+    /// The shot the ghost shows; nil means the latest shot.
+    @Published private(set) var pinnedShotID: String? { didSet { updateGhost() } }
+    @Published var cropRatio = CropRatio(rawValue: UserDefaults.standard.string(forKey: "cropRatio") ?? "") ?? .none {
+        didSet { UserDefaults.standard.set(cropRatio.rawValue, forKey: "cropRatio") }
+    }
+    @Published var marginGuide = UserDefaults.standard.integer(forKey: "marginGuide") {
+        didSet { UserDefaults.standard.set(marginGuide, forKey: "marginGuide") }
+    }
+    @Published var showTemplate = false { didSet { updateTemplate() } }
+    @Published private(set) var hasTemplate = OverlayTemplate.load() != nil
+    private var ghostShownFor: String?
+
+    var anyOverlay: Bool { showGrid || showGhost || cropRatio != .none || marginGuide > 0 || showTemplate }
+
     /// The focus stack panel is open.
     @Published var showStackPanel = false
     private var downloadWaiter: CheckedContinuation<Void, Never>?
@@ -71,6 +90,12 @@ final class AppModel: ObservableObject {
         camera.onError = { [weak self] in self?.show($0) }
 
         liveCanvas.onClick = { [weak self] point in self?.focus(at: point) }
+        // The ghost follows the latest shot unless one is pinned.
+        session.$shots
+            .map { $0.last(where: { !$0.files.isEmpty })?.id }
+            .removeDuplicates()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateGhost() } }
+            .store(in: &bag)
         applyPeaking()
 
         luts.onError = { [weak self] in self?.show($0) }
@@ -78,6 +103,8 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             self.renderer.setLUT(cube)
             self.session.regradeThumbnails()
+            self.ghostShownFor = nil
+            self.updateGhost()
             self.loadReview()
         }
 
@@ -214,6 +241,56 @@ final class AppModel: ObservableObject {
         guard camera.isLive else { return }
         Task { @MainActor in
             do { try await self.camera.setFocusLock(!self.camera.focusLocked) } catch { self.show(error.localizedDescription) }
+        }
+    }
+
+    // MARK: Overlays
+
+    func togglePin() {
+        if pinnedShotID != nil { pinnedShotID = nil; return }
+        guard let id = session.selectedID ?? session.shots.last(where: { !$0.files.isEmpty })?.id else { return }
+        pinnedShotID = id
+        showGhost = true
+        show("Pinned \(session.shots.first { $0.id == id }?.displayName ?? id) as the reference.")
+    }
+
+    private func updateGhost() {
+        guard showGhost else {
+            ghostShownFor = nil
+            liveCanvas.view?.ghost = nil
+            return
+        }
+        let shot = pinnedShotID.flatMap { id in session.shots.first { $0.id == id } }
+            ?? session.shots.last { !$0.files.isEmpty }
+        guard let shot, let file = shot.bestFile else {
+            liveCanvas.view?.ghost = nil
+            show("Take a photo first; the ghost shows the latest shot, or one you pin (R).")
+            return
+        }
+        guard ghostShownFor != shot.id else { return }
+        ghostShownFor = shot.id
+        let renderer = self.renderer
+        DispatchQueue.global(qos: .userInitiated).async {
+            let image = StillLoader.image(at: file, maxPixel: 1920).map { renderer.grade($0) }
+            DispatchQueue.main.async {
+                guard self.showGhost, self.ghostShownFor == shot.id else { return }
+                self.liveCanvas.view?.ghostOpacity = Float(self.ghostOpacity)
+                self.liveCanvas.view?.ghost = image
+            }
+        }
+    }
+
+    private func updateTemplate() {
+        liveCanvas.view?.template = showTemplate ? OverlayTemplate.load() : nil
+    }
+
+    func chooseTemplate() {
+        if OverlayTemplate.choose() {
+            hasTemplate = true
+            showTemplate = true
+            updateTemplate()
+        } else if !hasTemplate {
+            show("Couldn't use that file. Choose a PNG.")
         }
     }
 
@@ -366,6 +443,8 @@ final class AppModel: ObservableObject {
             case "z": self.cycleZoom(); return nil
             case "w": self.startGrayCard(); return nil
             case "p": self.peaking.toggle(); return nil
+            case "o": self.showGhost.toggle(); return nil
+            case "r": self.togglePin(); return nil
             case "e": self.toggleExposureLock(); return nil
             case "f": self.toggleFocusLock(); return nil
             case "[": self.nudgeFocus(near: true, coarse: false); return nil

@@ -51,6 +51,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Lock (⌘L):** a lock button left of the shutter. While locked, the row's values can't be opened, a small lock icon leads the row, and any change made on the camera body is put back with a short message.
 - **Gray card (W):** an eyedropper button right of the shutter. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
 - **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode (`MF`, `AF-S`…) follows the white balance in secondary text; `AE-L` and `AF-L` appear in the accent color only while on.
+- **Overlays button** (second from the left, `square.on.square.dashed`; accent when any overlay is on): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
 - **Focus stack:** a stack button right of the eyedropper opens a one-line glass capsule above the settings row: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
 - **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
@@ -110,6 +111,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | P | Focus peaking |
 | ⌘L | Lock settings |
 | G | Grid on/off |
+| O | Ghost overlay on/off |
+| R | Pin or unpin the selected (or latest) shot as the ghost |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |
 | ⌘0–⌘9 | Choose a LUT |
@@ -123,6 +126,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Files
 - Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`.
 - Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
+- The overlay template is copied to `~/Library/Application Support/Tether/Overlay.png`.
 - Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.
 
 ## To do
