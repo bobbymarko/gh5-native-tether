@@ -47,63 +47,61 @@ struct ContrastAF {
     private let coarse = (drive: true, seconds: 0.04)
     private let fine = (drive: false, seconds: 0.25)
 
+    /// Below this the spot is a blur with no edges at all.
+    private let floor = 0.0008
+
     func run() async throws {
         guard let start = await sample() else { throw Failure.noDetail }
-        if start < 0.001 { throw Failure.noDetail }
 
-        // Coarse sweep with fast jogs: go one way until sharpness has clearly peaked and fallen,
-        // turning around once if it only gets worse or stays flat.
+        // Coarse sweep with fast jogs. While the picture is still a flat blur, jump two steps per look. Go one way
+        // until sharpness has clearly peaked and fallen; turn around once if that way only gets worse or stays flat.
         var near = true
         var best = start
+        var position = 0          // in coarse jogs from the start, + toward near
+        var bestPosition = 0
         var turned = false
-        var sinceBest = 0
-        var steps = 0
-        while steps < 60 {
-            try await jog(near: near, coarse.drive, coarse.seconds)
-            steps += 1
+        var sinceBest = 0         // jogs since the best
+        var jogs = 0
+        while jogs < 90 {
+            let plateau = best < max(start, floor) * 1.15
+            let jumps = plateau ? 2 : 1
+            for _ in 0..<jumps { try await jog(near: near, coarse.drive, coarse.seconds) }
+            position += near ? jumps : -jumps
+            jogs += jumps
             guard let s = await sample() else { break }
-            if s > best * 1.05 { best = s; sinceBest = 0 } else { sinceBest += 1 }
-            let peaked = best > start * 1.3 && s < best * 0.6
-            if peaked { break }
-            let wrongWay = best <= start * 1.05 && (s < start * 0.8 || sinceBest >= 12)
+            if s > best * 1.05 { best = s; bestPosition = position; sinceBest = 0 } else { sinceBest += jumps }
+            if best > max(start, floor) * 1.3 && s < best * 0.6 { break }     // past the peak
+            let wrongWay = best <= max(start, floor) * 1.05 && (s < start * 0.8 || sinceBest >= 20)
             if wrongWay && !turned {
-                // Go back past the start and keep sweeping the other way.
+                // Back past the start in one go and keep sweeping the other way.
                 turned = true
                 near.toggle()
-                for _ in 0..<steps { try await jog(near: near, coarse.drive, coarse.seconds) }
-                steps = 0
+                let back = abs(position)
+                for _ in 0..<back { try await jog(near: near, coarse.drive, coarse.seconds) }
+                position = 0
                 sinceBest = 0
-                best = await sample() ?? start
                 continue
             }
-            if sinceBest >= 12 && turned { break }
+            // Worse both ways from the start: it was already in focus.
+            if turned && best <= max(start, floor) * 1.05 && s < start * 0.5 { break }
+            if sinceBest >= 20 && turned { break }
         }
+        guard best >= floor else { throw Failure.noDetail }
 
-        // Fine: slow jogs back toward the peak, stopping once sharpness turns down again.
-        near.toggle()
-        var prev = await sample() ?? 0
-        var peak = prev
-        for _ in 0..<40 {
-            try await jog(near: near, fine.drive, fine.seconds)
-            guard let s = await sample() else { break }
-            if s > peak { peak = s }
-            if s < prev * 0.95 && prev >= peak * 0.95 {
-                try await jog(near: !near, fine.drive, fine.seconds)   // step back onto the peak
+        // Back to the sharpest coarse position, then climb with slow jogs in whichever direction improves.
+        let back = position - bestPosition
+        for _ in 0..<abs(back) { try await jog(near: back < 0, coarse.drive, coarse.seconds) }
+        var here = await sample() ?? best
+        for direction in [back < 0, back >= 0] {   // first keep going the way we came back, then the other way
+            var climbed = false
+            for _ in 0..<12 {
+                try await jog(near: direction, fine.drive, fine.seconds)
+                guard let s = await sample() else { return }
+                if s > here * 1.02 { here = s; climbed = true; continue }
+                try await jog(near: !direction, fine.drive, fine.seconds)   // step back onto the peak
                 break
             }
-            if s < peak * 0.7 {
-                // Overshot by more than one step: walk back while it improves.
-                near.toggle()
-                var last = s
-                for _ in 0..<20 {
-                    try await jog(near: near, fine.drive, fine.seconds)
-                    guard let t = await sample() else { break }
-                    if t < last * 0.97 { try await jog(near: !near, fine.drive, fine.seconds); break }
-                    last = t
-                }
-                break
-            }
-            prev = s
+            if climbed { return }
         }
     }
 

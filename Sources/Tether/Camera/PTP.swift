@@ -13,6 +13,7 @@ enum PTPOp {
     static let getObjectHandles: UInt16 = 0x1007
     static let getObjectInfo: UInt16 = 0x1008
     static let getObject: UInt16 = 0x1009
+    static let getDevicePropValue: UInt16 = 0x1015
     static let getPartialObject: UInt16 = 0x101B
 
     static let panasonicListProperty: UInt16 = 0x9108      // property, 0, 0 → description and allowed values

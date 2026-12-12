@@ -128,6 +128,9 @@ final class AppModel: ObservableObject {
         }
         camera.onDownloadFailed = { [session] in session.downloadFailed($0) }
         camera.onError = { [weak self] in self?.show($0) }
+        camera.onLowBattery = { [weak self] percent in
+            self?.show("Camera battery at \(percent)%. Swap or charge it soon.")
+        }
 
         liveCanvas.onClick = { [weak self] point in self?.focus(at: point) }
         // The ghost follows the latest shot unless one is pinned.

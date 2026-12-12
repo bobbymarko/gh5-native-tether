@@ -6,11 +6,18 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 
 ## Features
 
-- **Live view** at the camera's maximum: 1280×960 at 30 fps.
-- **LUTs on live view:** a built-in approximate V-Log L → Rec.709 conversion, or import your own `.cube` files.
-- **Focus check:** zoom up to 8× (pinch, ⌥-scroll, double-click, or the zoom button), drag to pan. The GH5's own MF Assist magnification and focus peaking come through too.
-- **Shutter** from the app or the camera; RAW files download automatically to `~/Pictures/Tether/<date>/`.
-- **Film strip** of this session's photos; click one to review it large, click **LIVE** to go back.
+- **Live view** at the camera's maximum, 1280×960 at 30 fps, with a LUT: a built-in V-Log L → Rec.709 conversion, or your own `.cube` files.
+- **Exposure and white balance** from the settings row: aperture, shutter, ISO, exposure compensation, white balance presets and Kelvin, and fine-tune. Lock them so nothing drifts between shots, or set white balance from a gray card.
+- **Focus:** click the picture to focus there (MF), nudge focus with `[` and `]`, AE/AF lock, focus peaking, and zoom up to 8× to check it.
+- **Focus stacking:** mark near and far, choose a number of shots, and Tether walks focus between them.
+- **Consistency:** a ghost of the last or a pinned shot over live view, crop and margin guides, and your own PNG overlay.
+- **Exposure checks:** histogram, clipping warnings, and an RGB readout under the pointer.
+- **Naming and culling:** name photos by product (`mug-blue_001.RW2`), star or reject them, written to XMP sidecars for Lightroom and darktable.
+- **Strobes:** review each photo as it downloads.
+- **Handoff:** open in darktable or another editor, or copy each photo into a Lightroom Auto Import folder.
+- **Client display:** a clean full-screen picture on a second monitor.
+- **Battery:** a warning at 20% and 10%.
+- **Film strip** of the session's photos; RAW files download automatically to `~/Pictures/Tether/<date>/`.
 
 See [DESIGN.md](DESIGN.md) for the design.
 

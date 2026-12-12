@@ -167,6 +167,11 @@ struct SettingsRow: View {
                           ? "Manual focus: click the picture to focus there. [ and ] move focus, ⇧ for bigger steps."
                           : "Autofocus: click the picture to run AF at the camera's AF area.")
             }
+            if let battery = model.camera.batteryLevel, battery <= 20 {
+                Text("\(battery)%")
+                    .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.3))
+                    .help("Camera battery is low")
+            }
             if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
             if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
             ModeLabel(name: model.luts.selectedName)

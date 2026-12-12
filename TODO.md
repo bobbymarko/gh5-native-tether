@@ -64,10 +64,10 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 ## Improvements
 
 
-- Battery level: read it (ImageCaptureCore's `ICCameraDevice.batteryLevel`, or the standard PTP property `0x5001`) and warn when it gets low, e.g. at 20% and again at 10%, before a long session or focus stack runs out.
+- [x] Battery level: read every 30 s from the standard PTP property `0x5001` (ImageCaptureCore's `batteryLevel` isn't available for the GH5). Under 20% it shows in red in the settings row, with a warning at 20% and 10%; it's also in the Camera menu.
 
-- Faster click-to-focus in MF: fewer coarse steps on the flat out-of-focus plateau, shorter settle waits.
-- The camera's MF Assist magnifier is baked into live view while focus moves; it covers the middle of the frame, so clicking there measures the magnifier. Turn MF Assist off on the camera, or find a property to disable it.
+- [x] Faster click-to-focus in MF: double jumps while the spot is still a flat blur, no more refusing a blurred start, back to the sharpest coarse position and a short fine climb from there, and an early stop when it was already in focus. About 3 s from fully blurred (was 20–30 s, or "too little detail").
+- [ ] The camera's MF Assist magnifier is baked into live view while focus moves; it covers the middle of the frame, so clicking there measures the magnifier. Turn MF Assist off on the camera, or find a property to disable it.
 
 - [ ] Full-resolution review for focus checking. The RAW's embedded preview is only 1920×1440, so zooming into a reviewed photo is soft. A full RAW decode doesn't have the V-Log look, so the V-Log LUT would make it look wrong: decide whether to show full-res without the LUT, or decode in a log-like way.
 - [ ] Start the camera's MF Assist magnification from the app (the command isn't documented; needs a safe way to find it).

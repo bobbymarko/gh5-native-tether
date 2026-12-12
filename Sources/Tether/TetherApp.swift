@@ -28,6 +28,9 @@ struct TetherApp: App {
             CommandMenu("Camera") {
                 Button("Take Photo") { model.capture() }
                     .disabled(!model.camera.isLive)
+                if let battery = model.camera.batteryLevel {
+                    Text("Battery \(battery)%")
+                }
                 Divider()
                 Toggle("Lock Settings", isOn: Binding(get: { model.camera.isLocked }, set: { _ in model.toggleLock() }))
                     .keyboardShortcut("l", modifiers: .command)

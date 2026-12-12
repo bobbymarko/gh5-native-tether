@@ -79,6 +79,11 @@ final class CameraController: NSObject, ObservableObject {
     /// The camera doesn't report a focus position, so this is the app's own tally of the moves it made;
     /// turning the focus ring by hand isn't counted.
     @Published private(set) var focusPosition = 0
+    /// Battery percentage from the standard PTP property 0x5001 (ImageCaptureCore doesn't report it for the GH5).
+    @Published private(set) var batteryLevel: Int?
+    /// Called when the battery drops past 20% and again past 10%.
+    var onLowBattery: ((Int) -> Void)?
+    private var batteryWarned: Set<Int> = []
     private var framesThisSecond = 0
     private var fpsTimer: Timer?
 
@@ -194,10 +199,28 @@ final class CameraController: NSObject, ObservableObject {
     private func startSettingsPolling() {
         settingsTask?.cancel()
         settingsTask = Task { @MainActor [weak self] in
+            var tick = 0
             while !Task.isCancelled {
                 await self?.refreshSettings()
+                if tick % 15 == 0 { await self?.refreshBattery() }   // every 30 s
+                tick += 1
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
+        }
+    }
+
+    func refreshBattery() async {
+        guard let reply = try? await send(PTPOp.getDevicePropValue, [0x5001]), reply.ok, let level = reply.data.first else { return }
+        let percent = Int(level)
+        batteryLevel = percent
+        for threshold in [20, 10] {
+            if percent <= threshold, !batteryWarned.contains(threshold) {
+                batteryWarned.formUnion([20, 10].filter { $0 >= threshold })
+                onLowBattery?(percent)
+                break
+            }
+            // Charged or swapped: warn again next time.
+            if percent > threshold + 5 { batteryWarned.remove(threshold) }
         }
     }
 
@@ -527,6 +550,8 @@ final class CameraController: NSObject, ObservableObject {
         exposureLocked = false
         focusLocked = false
         focusPosition = 0
+        batteryLevel = nil
+        batteryWarned = []
         camera = nil
         knownHandles = nil
         finished.removeAll()
