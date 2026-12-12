@@ -63,6 +63,8 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 
 ## Improvements
 
+- Film strip: thumbnails touch edge to edge, with no divider line between them.
+
 - Battery level: read it (ImageCaptureCore's `ICCameraDevice.batteryLevel`, or the standard PTP property `0x5001`) and warn when it gets low, e.g. at 20% and again at 10%, before a long session or focus stack runs out.
 
 - Faster click-to-focus in MF: fewer coarse steps on the flat out-of-focus plateau, shorter settle waits.
