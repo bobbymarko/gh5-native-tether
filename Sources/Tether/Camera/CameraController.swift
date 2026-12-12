@@ -73,6 +73,10 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var focusMode: UInt32?
     @Published private(set) var exposureLocked = false
     @Published private(set) var focusLocked = false
+    /// Where focus is, in fine steps counted from wherever it was when the app connected (nearer is lower).
+    /// The camera doesn't report a focus position, so this is the app's own tally of the moves it made;
+    /// turning the focus ring by hand isn't counted.
+    @Published private(set) var focusPosition = 0
     private var framesThisSecond = 0
     private var fpsTimer: Timer?
 
@@ -294,7 +298,13 @@ final class CameraController: NSObject, ObservableObject {
         }
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
         let stop = try await send(PTPOp.panasonicFocusDrive, [Focus.driveSelector], data: Focus.drivePayload(0))
+        focusPosition += Focus.steps(speed, seconds: seconds)
         guard stop.ok else { throw CameraError.camera("The camera may not have stopped moving focus. Check it before moving focus again.") }
+    }
+
+    /// One fine step, the repeatable unit used for focus stacking.
+    func stepFocus(near: Bool) async throws {
+        try await driveFocus(near ? .nearSlow : .farSlow, seconds: Focus.fineSeconds)
     }
 
     /// AE lock and AF lock. The camera only has "clear both", so unlocking one re-locks the other.
@@ -511,6 +521,7 @@ final class CameraController: NSObject, ObservableObject {
         focusMode = nil
         exposureLocked = false
         focusLocked = false
+        focusPosition = 0
         camera = nil
         knownHandles = nil
         finished.removeAll()

@@ -20,6 +20,10 @@ struct ShootingControls: View {
                 }
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
+            if model.showStackPanel || model.stack.isRunning {
+                StackPanel()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
             SettingsRow()
 
             HStack(spacing: 0) {
@@ -48,6 +52,10 @@ struct ShootingControls: View {
                         model.startGrayCard()
                     }
                     .disabled(!model.camera.isLive)
+                    IconButton(symbol: "square.stack.3d.down.forward", active: model.showStackPanel || model.stack.isRunning,
+                               help: "Focus stacking") {
+                        model.showStackPanel.toggle()
+                    }
                     ZoomButton(zoom: model.zoom) { model.cycleZoom() }
                     IconButton(symbol: "folder", help: "Show photos in Finder") {
                         model.session.revealFolder()
@@ -61,6 +69,53 @@ struct ShootingControls: View {
         .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }
         .padding(.bottom, 22)
         .animation(.smooth(duration: 0.2), value: model.activeSetting)
+        .animation(.smooth(duration: 0.2), value: model.showStackPanel)
+    }
+}
+
+/// Focus stacking, in one line: mark near and far, choose how many shots, shoot.
+struct StackPanel: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        let stack = model.stack
+        HStack(spacing: 18) {
+            if let current = stack.current {
+                Text("Shot \(current) of \(stack.shots)").foregroundStyle(Theme.text)
+                textButton("Stop", accent: true) { model.toggleStack() }
+            } else {
+                textButton(stack.near == nil ? "Set near" : "Near ✓", accent: stack.near != nil) { model.markStackNear() }
+                    .help("Focus on the nearest part of the subject, then click (or Camera ▸ Mark Stack Near Point)")
+                textButton(stack.far == nil ? "Set far" : "Far ✓", accent: stack.far != nil) { model.markStackFar() }
+                    .help("Focus on the farthest part, then click")
+                HStack(spacing: 8) {
+                    textButton("−") { stack.shots = max(2, stack.shots - 1) }
+                    Text("\(stack.shots) shots").foregroundStyle(Theme.text)
+                    textButton("+") { stack.shots = min(200, stack.shots + 1) }
+                }
+                if let depth = stack.depth, let spacing = stack.spacing {
+                    Text("\(depth) steps, every \(spacing < 10 && spacing != spacing.rounded() ? String(format: "%.1f", spacing) : String(Int(spacing.rounded())))")
+                        .foregroundStyle(Theme.textSecondary)
+                        .help("Focus steps from near to far, and between shots. Fewer steps between shots means more overlap.")
+                }
+                textButton("Shoot stack", accent: stack.near != nil && stack.far != nil) { model.toggleStack() }
+                    .disabled(stack.near == nil || stack.far == nil)
+            }
+        }
+        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .glass(in: Capsule())
+    }
+
+    private func textButton(_ title: String, accent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).foregroundStyle(accent ? Theme.accent : Theme.text)
+                .padding(.horizontal, 4).padding(.vertical, 4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, -4).padding(.vertical, -4)
     }
 }
 

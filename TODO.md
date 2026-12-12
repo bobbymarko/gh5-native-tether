@@ -41,8 +41,8 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [x] Manual focus nudge: `[` / `]`, ⇧ for coarse (focus drive `0x9416`: 1 far fast, 2 far slow, 3 near slow, 4 near fast, 0 stop). MF only. Tested.
    - [x] App-drawn focus peaking (P): color choice in the Camera menu, drawn after the LUT, never in thumbnails. The camera's zebras are baked into live view and get outlined too; turn them off on the camera.
 3. **Focus stacking**
-   - [ ] Set near and far focus points and a step count; the app steps focus and shoots at each step.
-   - [ ] Save each stack to its own folder, ready for Helicon or Photoshop.
+   - [x] Set near and far focus points and a number of shots; the app steps focus and shoots at each step. The camera doesn't report a focus position, so the app counts its own focus moves in fine steps (a coarse step ≈ 9 fine on the 12-40); moving the focus ring by hand between marks isn't counted. MF only.
+   - [x] Save each stack to its own folder (`Stack HH-mm-ss` inside the day's folder), ready for Helicon or Photoshop.
 4. **Consistency across a product line**
    - [ ] Ghost overlay: the previous or a pinned reference shot, semi-transparent over live view.
    - [ ] Crop guides (1:1, 4:5, 16:9) and margin guides.
@@ -62,6 +62,8 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [ ] Show the latest shot full-screen on an external monitor.
 
 ## Improvements
+
+- Battery level: read it (ImageCaptureCore's `ICCameraDevice.batteryLevel`, or the standard PTP property `0x5001`) and warn when it gets low, e.g. at 20% and again at 10%, before a long session or focus stack runs out.
 
 - Faster click-to-focus in MF: fewer coarse steps on the flat out-of-focus plateau, shorter settle waits.
 - The camera's MF Assist magnifier is baked into live view while focus moves; it covers the middle of the frame, so clicking there measures the magnifier. Turn MF Assist off on the camera, or find a property to disable it.

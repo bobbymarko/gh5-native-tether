@@ -7,6 +7,7 @@ import SwiftUI
 final class AppModel: ObservableObject {
     let camera = CameraController()
     let session = SessionStore()
+    let stack = FocusStack()
     let luts = LUTStore()
     let renderer = FrameRenderer()
 
@@ -25,6 +26,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var balancing = false
     /// Focusing from a click, or nudging focus.
     @Published private(set) var focusing = false
+    /// The focus stack panel is open.
+    @Published var showStackPanel = false
+    private var downloadWaiter: CheckedContinuation<Void, Never>?
     @Published var peaking = UserDefaults.standard.bool(forKey: "peaking") {
         didSet { UserDefaults.standard.set(peaking, forKey: "peaking"); applyPeaking() }
     }
@@ -45,7 +49,9 @@ final class AppModel: ObservableObject {
     init() {
         session.grader = { [renderer] in renderer.grade($0) }
 
-        camera.destinationFolder = { [session] in session.folder }
+        camera.destinationFolder = { [weak self, session] in
+            MainActor.assumeIsolated { self?.stack.folder ?? session.folder }
+        }
         camera.onFrame = { [weak self] jpeg in
             guard let self else { return }
             self.latestJPEG = jpeg
@@ -56,7 +62,11 @@ final class AppModel: ObservableObject {
             }
         }
         camera.onDownloadBegan = { [session] in session.downloadBegan($0) }
-        camera.onDownloaded = { [session] in session.downloaded($0) }
+        camera.onDownloaded = { [weak self, session] url in
+            session.downloaded(url)
+            self?.downloadWaiter?.resume()
+            self?.downloadWaiter = nil
+        }
         camera.onDownloadFailed = { [session] in session.downloadFailed($0) }
         camera.onError = { [weak self] in self?.show($0) }
 
@@ -76,6 +86,8 @@ final class AppModel: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] state in
                 guard let self, case .live = state else {
+                    self?.stack.stop()
+                    self?.stack.reset()   // focus marks mean nothing after a reconnect
                     self?.cancelGrayCard()
                     self?.latestJPEG = nil
                     self?.liveThumb = nil
@@ -94,6 +106,7 @@ final class AppModel: ObservableObject {
 
         // Forward nested changes so views observing the model refresh.
         camera.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        stack.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         luts.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
     }
@@ -185,7 +198,7 @@ final class AppModel: ObservableObject {
         focusing = true
         Task { @MainActor in
             defer { self.focusing = false }
-            do { try await self.camera.driveFocus(.toward(near: near, fast: coarse), seconds: coarse ? 0.03 : 0.25) }
+            do { try await self.camera.driveFocus(.toward(near: near, fast: coarse), seconds: coarse ? Focus.coarseSeconds : Focus.fineSeconds) }
             catch { self.show(error.localizedDescription) }
         }
     }
@@ -201,6 +214,45 @@ final class AppModel: ObservableObject {
         guard camera.isLive else { return }
         Task { @MainActor in
             do { try await self.camera.setFocusLock(!self.camera.focusLocked) } catch { self.show(error.localizedDescription) }
+        }
+    }
+
+    // MARK: Focus stack
+
+    func markStackNear() {
+        guard camera.isLive else { return }
+        stack.markNear(camera.focusPosition)
+        showStackPanel = true
+    }
+
+    func markStackFar() {
+        guard camera.isLive else { return }
+        stack.markFar(camera.focusPosition)
+        showStackPanel = true
+    }
+
+    func toggleStack() {
+        if stack.isRunning { stack.stop(); return }
+        guard camera.isLive else { return }
+        stack.run(camera: camera, sessionFolder: session.folder, capture: { [weak self] in
+            await self?.captureAndWait()
+        }, onError: { [weak self] in self?.show($0) }, onDone: { [weak self] count, folder in
+            self?.show("Focus stack done: \(count) photos in “\(folder.lastPathComponent)”.")
+        })
+    }
+
+    /// Takes a photo and returns when its first file has downloaded (or after 30 seconds).
+    private func captureAndWait() async {
+        downloadWaiter?.resume()
+        downloadWaiter = nil
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            downloadWaiter = c
+            capture()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                self.downloadWaiter?.resume()
+                self.downloadWaiter = nil
+            }
         }
     }
 

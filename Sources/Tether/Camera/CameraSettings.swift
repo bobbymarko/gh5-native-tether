@@ -209,11 +209,29 @@ enum Focus {
     static let driveSelector: UInt32 = 0x0301_0011
 
     enum Drive: UInt16 {
+        // Checked on a GH5 with the Olympus 12-40: driving 1 ends with the far wall sharp, 4 with the nearest
+        // object sharp. (libgphoto2's separate "Near/Far" config sends these the other way round.)
         case farFast = 1, farSlow = 2, nearSlow = 3, nearFast = 4
 
         static func toward(near: Bool, fast: Bool) -> Drive {
             near ? (fast ? .nearFast : .nearSlow) : (fast ? .farFast : .farSlow)
         }
+    }
+
+    /// A fine step: a slow jog this long. Measured on the Olympus 12-40, it's a small, repeatable move.
+    static let fineSeconds = 0.25
+    /// A coarse step: a fast jog this long, which moves focus much further.
+    static let coarseSeconds = 0.03
+    /// Roughly how many fine steps a coarse step covers (measured about 9–10 on the 12-40). The tally is approximate after coarse moves.
+    static let coarseInFine = 9
+
+    /// How far a jog moves, in fine steps (negative is nearer).
+    static func steps(_ drive: Drive, seconds: Double) -> Int {
+        let near = drive == .nearFast || drive == .nearSlow
+        let fast = drive == .nearFast || drive == .farFast
+        let n = fast ? max(1, Int((seconds / coarseSeconds * Double(coarseInFine)).rounded()))
+                     : max(1, Int((seconds / fineSeconds).rounded()))
+        return near ? -n : n
     }
 
     static func modeName(_ mode: UInt32) -> String? {

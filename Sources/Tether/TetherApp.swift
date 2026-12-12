@@ -44,6 +44,13 @@ struct TetherApp: App {
                     .keyboardShortcut("]", modifiers: .shift)
                     .disabled(!model.camera.isLive)
                 Divider()
+                Button("Mark Stack Near Point") { model.markStackNear() }
+                    .disabled(!model.camera.isLive || model.stack.isRunning)
+                Button("Mark Stack Far Point") { model.markStackFar() }
+                    .disabled(!model.camera.isLive || model.stack.isRunning)
+                Button(model.stack.isRunning ? "Stop Focus Stack" : "Shoot Focus Stack") { model.toggleStack() }
+                    .disabled(!model.camera.isLive)
+                Divider()
                 Toggle("Focus Peaking", isOn: Binding(get: { model.peaking }, set: { model.peaking = $0 }))
                 Picker("Peaking Color", selection: Binding(get: { model.peakingColor }, set: { model.peakingColor = $0 })) {
                     ForEach(PeakingColor.allCases) { Text($0.title).tag($0) }

@@ -51,6 +51,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Lock (⌘L):** a lock button left of the shutter. While locked, the row's values can't be opened, a small lock icon leads the row, and any change made on the camera body is put back with a short message.
 - **Gray card (W):** an eyedropper button right of the shutter. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
 - **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode (`MF`, `AF-S`…) follows the white balance in secondary text; `AE-L` and `AF-L` appear in the accent color only while on.
+- **Focus stack:** a stack button right of the eyedropper opens a one-line glass capsule above the settings row: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
 - **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
 - **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
