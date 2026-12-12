@@ -80,7 +80,9 @@ struct StackPanel: View {
     var body: some View {
         let stack = model.stack
         HStack(spacing: 18) {
-            if let current = stack.current {
+            if !stack.isRunning, let mode = model.camera.focusMode, mode != Focus.manual {
+                Text("Set the camera's focus lever to MF to focus stack").foregroundStyle(Theme.text)
+            } else if let current = stack.current {
                 Text("Shot \(current) of \(stack.shots)").foregroundStyle(Theme.text)
                 textButton("Stop", accent: true) { model.toggleStack() }
             } else {
