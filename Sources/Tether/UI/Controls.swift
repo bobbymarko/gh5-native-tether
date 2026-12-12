@@ -28,6 +28,9 @@ struct ShootingControls: View {
                     IconButton(symbol: "grid", active: model.showGrid, help: "Grid (G)") {
                         model.showGrid.toggle()
                     }
+                    IconButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") {
+                        model.peaking.toggle()
+                    }
                     IconButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
                                help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
                         model.toggleLock()
@@ -102,6 +105,15 @@ struct SettingsRow: View {
                     })
                 }
             }
+            if let mode = model.camera.focusMode, let name = Focus.modeName(mode) {
+                Text(name)
+                    .foregroundStyle(Theme.textSecondary)
+                    .help(mode == Focus.manual
+                          ? "Manual focus: click the picture to focus there. [ and ] move focus, ⇧ for bigger steps."
+                          : "Autofocus: click the picture to run AF at the camera's AF area.")
+            }
+            if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
+            if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
             ModeLabel(name: model.luts.selectedName)
         }
         .font(.system(size: 13, weight: .semibold).monospacedDigit())

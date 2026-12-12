@@ -19,6 +19,8 @@ enum PTPOp {
     static let panasonicGetProperty: UInt16 = 0x9402       // property → current value
     static let panasonicSetProperty: UInt16 = 0x9403       // property; data: property, size, value
     static let panasonicInitiateCapture: UInt16 = 0x9404   // param 0x03000011
+    static let panasonicRecControlAFAE: UInt16 = 0x9405    // param: one-shot AF, AE/AF lock, clear
+    static let panasonicFocusDrive: UInt16 = 0x9416        // param 0x03010011; data: selector, 2, step
     static let panasonicLiveView: UInt16 = 0x9412          // 0x0d000010 start, 0x0d000011 stop
     static let panasonicGetLiveViewParams: UInt16 = 0x9414 // 0x0d800012 list, 0x0d800011 current
     static let panasonicSetLiveViewParams: UInt16 = 0x9415 // 0x0d800011

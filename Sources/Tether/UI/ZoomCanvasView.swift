@@ -9,6 +9,13 @@ final class ZoomCanvasView: NSView {
     private(set) var zoom: CGFloat = 1
     private var pan: CGPoint = .zero   // offset of the image center from the view center, in points
     var onZoomChange: ((CGFloat) -> Void)?
+    /// A single click (not a drag or double-click) at a point in the image, 0–1 from the top left.
+    var onClick: ((CGPoint) -> Void)?
+    private var pendingClick: DispatchWorkItem?
+    private var dragged = false
+    private let marker = CALayer()
+    private var markerPoint: CGPoint?
+
     /// When set, a click picks a point in the image (0–1, top-left origin) instead of panning.
     var onPick: ((CGPoint) -> Void)? {
         didSet { window?.invalidateCursorRects(for: self) }
@@ -34,6 +41,11 @@ final class ZoomCanvasView: NSView {
         imageLayer.minificationFilter = .trilinear
         imageLayer.magnificationFilter = .linear
         layer?.addSublayer(imageLayer)
+        marker.bounds = CGRect(x: 0, y: 0, width: 56, height: 56)
+        marker.borderWidth = 1.5
+        marker.cornerRadius = 3
+        marker.opacity = 0
+        imageLayer.addSublayer(marker)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -75,6 +87,7 @@ final class ZoomCanvasView: NSView {
             CATransaction.setDisableActions(true)
         }
         imageLayer.frame = frame
+        positionMarker()
         imageLayer.magnificationFilter = zoom > 1.01 ? .nearest : .linear
         CATransaction.commit()
     }
@@ -109,6 +122,26 @@ final class ZoomCanvasView: NSView {
         }
     }
 
+    /// Shows a focus box at a point in the image (0–1). `color` nil hides it.
+    func showMarker(at point: CGPoint?, color: CGColor?) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.25)
+        if let point { markerPoint = point; positionMarker() }
+        if let color { marker.borderColor = color }
+        marker.opacity = color == nil ? 0 : 1
+        CATransaction.commit()
+    }
+
+    private func positionMarker() {
+        guard let p = markerPoint else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let b = imageLayer.bounds
+        // The image layer isn't flipped, so y runs bottom-up inside it.
+        marker.position = CGPoint(x: p.x * b.width, y: imageLayer.contentsAreFlipped() ? p.y * b.height : (1 - p.y) * b.height)
+        CATransaction.commit()
+    }
+
     /// Converts a point in the view to a position in the image, 0–1 from the top left.
     func imagePoint(_ p: CGPoint) -> CGPoint? {
         let f = imageLayer.frame
@@ -121,12 +154,25 @@ final class ZoomCanvasView: NSView {
             if let point = imagePoint(convert(event.locationInWindow, from: nil)) { onPick(point) }
             return
         }
+        dragged = false
         guard event.clickCount == 2 else { return }
+        pendingClick?.cancel()
+        pendingClick = nil
         let p = convert(event.locationInWindow, from: nil)
         setZoom(zoom > 1 ? 1 : 3, anchor: p, animated: true)
     }
 
+    override func mouseUp(with event: NSEvent) {
+        guard onPick == nil, !dragged, event.clickCount == 1, let onClick,
+              let point = imagePoint(convert(event.locationInWindow, from: nil)) else { return }
+        // Wait to see whether this becomes a double-click (punch in) before acting on it.
+        let work = DispatchWorkItem { onClick(point) }
+        pendingClick = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
+    }
+
     override func mouseDragged(with event: NSEvent) {
+        dragged = true
         guard zoom > 1, onPick == nil else { return }
         pan.x += event.deltaX
         pan.y += event.deltaY

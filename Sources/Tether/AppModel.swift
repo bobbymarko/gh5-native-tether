@@ -23,6 +23,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var pickingGrayCard = false
     /// Adjusting white balance from a gray card.
     @Published private(set) var balancing = false
+    /// Focusing from a click, or nudging focus.
+    @Published private(set) var focusing = false
+    @Published var peaking = UserDefaults.standard.bool(forKey: "peaking") {
+        didSet { UserDefaults.standard.set(peaking, forKey: "peaking"); applyPeaking() }
+    }
+    @Published var peakingColor = PeakingColor(rawValue: UserDefaults.standard.string(forKey: "peakingColor") ?? "") ?? .green {
+        didSet { UserDefaults.standard.set(peakingColor.rawValue, forKey: "peakingColor"); applyPeaking() }
+    }
     private var latestJPEG: Data?
     @Published private(set) var liveThumb: CGImage?
     @Published private(set) var flash = false
@@ -51,6 +59,9 @@ final class AppModel: ObservableObject {
         camera.onDownloaded = { [session] in session.downloaded($0) }
         camera.onDownloadFailed = { [session] in session.downloadFailed($0) }
         camera.onError = { [weak self] in self?.show($0) }
+
+        liveCanvas.onClick = { [weak self] point in self?.focus(at: point) }
+        applyPeaking()
 
         luts.onError = { [weak self] in self?.show($0) }
         luts.onChange = { [weak self] cube in
@@ -132,6 +143,65 @@ final class AppModel: ObservableObject {
     func toggleLock() {
         camera.setLocked(!camera.isLocked)
         if camera.isLocked { activeSetting = nil }
+    }
+
+    // MARK: Focus
+
+    private func applyPeaking() {
+        renderer.setPeaking(peaking ? peakingColor.ciColor : nil)
+    }
+
+    /// Click in live view: in MF the app focuses on that point itself; in AF modes the camera runs one-shot AF.
+    func focus(at point: CGPoint) {
+        guard camera.isLive, !focusing, !balancing, session.selectedID == nil else { return }
+        if camera.focusLocked { show("Focus is locked (AF-L). Press F to unlock it."); return }
+        focusing = true
+        let view = liveCanvas.view
+        view?.showMarker(at: point, color: NSColor(Theme.text).cgColor)
+        Task { @MainActor in
+            defer { self.focusing = false }
+            do {
+                if self.camera.isManualFocus {
+                    try await ContrastAF(camera: self.camera) { [weak self] in
+                        self?.latestJPEG.flatMap { Sharpness.measure($0, at: point) }
+                    }.run()
+                } else {
+                    try await self.camera.autofocusOnce()
+                    self.show("The camera focused on its own AF area. Set the focus lever to MF to focus where you click.")
+                }
+                view?.showMarker(at: nil, color: NSColor(Theme.accent).cgColor)
+                try? await Task.sleep(nanoseconds: 900_000_000)
+            } catch {
+                self.show(error.localizedDescription)
+            }
+            view?.showMarker(at: nil, color: nil)
+        }
+    }
+
+    /// Moves focus a little: fine by default, coarse with ⇧.
+    func nudgeFocus(near: Bool, coarse: Bool) {
+        guard camera.isLive, !focusing else { return }
+        guard camera.isManualFocus else { show("Set the camera's focus lever to MF to move focus from here."); return }
+        focusing = true
+        Task { @MainActor in
+            defer { self.focusing = false }
+            do { try await self.camera.driveFocus(.toward(near: near, fast: coarse), seconds: coarse ? 0.1 : 0.05) }
+            catch { self.show(error.localizedDescription) }
+        }
+    }
+
+    func toggleExposureLock() {
+        guard camera.isLive else { return }
+        Task { @MainActor in
+            do { try await self.camera.setExposureLock(!self.camera.exposureLocked) } catch { self.show(error.localizedDescription) }
+        }
+    }
+
+    func toggleFocusLock() {
+        guard camera.isLive else { return }
+        Task { @MainActor in
+            do { try await self.camera.setFocusLock(!self.camera.focusLocked) } catch { self.show(error.localizedDescription) }
+        }
     }
 
     // MARK: Gray card
@@ -243,6 +313,13 @@ final class AppModel: ObservableObject {
             case "g": self.showGrid.toggle(); return nil
             case "z": self.cycleZoom(); return nil
             case "w": self.startGrayCard(); return nil
+            case "p": self.peaking.toggle(); return nil
+            case "e": self.toggleExposureLock(); return nil
+            case "f": self.toggleFocusLock(); return nil
+            case "[": self.nudgeFocus(near: true, coarse: false); return nil
+            case "]": self.nudgeFocus(near: false, coarse: false); return nil
+            case "{": self.nudgeFocus(near: true, coarse: true); return nil
+            case "}": self.nudgeFocus(near: false, coarse: true); return nil
             default: return event
             }
         }
@@ -251,5 +328,21 @@ final class AppModel: ObservableObject {
 
 /// A weak reference from the model to an on-screen canvas, so frames bypass SwiftUI.
 final class CanvasHandle {
-    weak var view: ZoomCanvasView?
+    weak var view: ZoomCanvasView? { didSet { view?.onClick = onClick } }
+    var onClick: ((CGPoint) -> Void)? { didSet { view?.onClick = onClick } }
+}
+
+/// Focus peaking colors.
+enum PeakingColor: String, CaseIterable, Identifiable {
+    case green, red, yellow, white
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    var ciColor: CIColor {
+        switch self {
+        case .green: return CIColor(red: 0x39 / 255, green: 1, blue: 0x14 / 255)
+        case .red: return CIColor(red: 1, green: 0.15, blue: 0.15)
+        case .yellow: return CIColor(red: 1, green: 0.9, blue: 0)
+        case .white: return CIColor(red: 1, green: 1, blue: 1)
+        }
+    }
 }

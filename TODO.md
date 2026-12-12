@@ -33,13 +33,13 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [x] White balance: presets and exact Kelvin.
    - [x] White balance fine-tune (amber–blue `0x02000053`, green–magenta `0x02000054`), ±9 each; positive is blue and green. The camera keeps a separate fine-tune for each white balance mode.
    - [x] Keep values in sync when they're changed on the camera body (polled every 2 seconds).
-   - [x] Option to lock settings so the camera can't drift between shots in a series (⌘L). Not yet tested: changing a value on the camera body while locked, which should be put back.
-   - [x] Gray-card WB (W): click a gray card in live view; the app steps Kelvin and green–magenta until the patch reads neutral. Not yet tested with a real gray card under studio light.
+   - [x] Option to lock settings so the camera can't drift between shots in a series (⌘L).
+   - [x] Gray-card WB (W): click a gray card in live view; the app steps Kelvin and green–magenta until the patch reads neutral.
 2. **Focus control**
-   - [ ] Click in live view to move the AF area there and run one-shot AF.
-   - [ ] AF lock and AE lock toggles.
-   - [ ] Manual focus nudge, fine and coarse, on the arrow keys (focus drive `0x9416`, as used by S1H Native Tether).
-   - [ ] App-drawn focus peaking: color choice, on/off, and kept out of the LUT.
+   - [x] Click in live view to focus. The AF area position isn't documented over USB, so: in AF modes the camera runs one-shot AF (`0x9405` `0x03000024`) at its own AF area (tested); in MF the app runs its own contrast AF at the clicked point with focus drive (not yet tested). The focus lever can't be changed over USB (`0x201D`), and Olympus clutch lenses must have the ring pushed forward.
+   - [x] AF lock and AE lock toggles (F, E). The camera accepts them; not yet checked that it holds exposure and focus.
+   - [x] Manual focus nudge: `[` / `]`, ⇧ for coarse (focus drive `0x9416`: 1 far fast, 2 far slow, 3 near slow, 4 near fast, 0 stop). MF only; not yet tested.
+   - [x] App-drawn focus peaking (P): color choice in the Camera menu, drawn after the LUT, never in thumbnails. The camera's zebras are baked into live view and get outlined too; turn them off on the camera.
 3. **Focus stacking**
    - [ ] Set near and far focus points and a step count; the app steps focus and shoots at each step.
    - [ ] Save each stack to its own folder, ready for Helicon or Photoshop.

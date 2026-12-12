@@ -194,3 +194,43 @@ enum PanasonicProperty {
         return w.data
     }
 }
+
+/// Panasonic focus controls, as documented in libgphoto2 and used by S1H Native Tether.
+enum Focus {
+    static let modeCode: UInt32 = 0x0200_0071
+    static let manual: UInt32 = 3
+
+    static let lockAE: UInt32 = 0x0300_0021
+    static let lockAF: UInt32 = 0x0300_0022
+    static let lockAFAE: UInt32 = 0x0300_0023
+    static let oneShotAF: UInt32 = 0x0300_0024
+    static let lockClear: UInt32 = 0x0300_0025
+
+    static let driveSelector: UInt32 = 0x0301_0011
+
+    enum Drive: UInt16 {
+        case farFast = 1, farSlow = 2, nearSlow = 3, nearFast = 4
+
+        static func toward(near: Bool, fast: Bool) -> Drive {
+            near ? (fast ? .nearFast : .nearSlow) : (fast ? .farFast : .farSlow)
+        }
+    }
+
+    static func modeName(_ mode: UInt32) -> String? {
+        switch mode {
+        case 3: return "MF"
+        case 4: return "AF-S"
+        case 5: return "AF-C"
+        case 6: return "AF-F"
+        default: return nil
+        }
+    }
+
+    static func drivePayload(_ step: UInt16) -> Data {
+        var w = ByteWriter()
+        w.u32(driveSelector)
+        w.u32(2)
+        w.u16(step)
+        return w.data
+    }
+}

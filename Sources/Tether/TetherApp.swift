@@ -27,6 +27,28 @@ struct TetherApp: App {
                 Button("White Balance from Gray Card") { model.startGrayCard() }
                     .disabled(!model.camera.isLive || model.camera.isLocked)
                 Divider()
+                Toggle("Exposure Lock (AE-L)", isOn: Binding(get: { model.camera.exposureLocked }, set: { _ in model.toggleExposureLock() }))
+                    .disabled(!model.camera.isLive)
+                Toggle("Focus Lock (AF-L)", isOn: Binding(get: { model.camera.focusLocked }, set: { _ in model.toggleFocusLock() }))
+                    .disabled(!model.camera.isLive)
+                Button("Focus Nearer") { model.nudgeFocus(near: true, coarse: false) }
+                    .keyboardShortcut("[", modifiers: [])
+                    .disabled(!model.camera.isLive)
+                Button("Focus Farther") { model.nudgeFocus(near: false, coarse: false) }
+                    .keyboardShortcut("]", modifiers: [])
+                    .disabled(!model.camera.isLive)
+                Button("Focus Nearer, Big Step") { model.nudgeFocus(near: true, coarse: true) }
+                    .keyboardShortcut("[", modifiers: .shift)
+                    .disabled(!model.camera.isLive)
+                Button("Focus Farther, Big Step") { model.nudgeFocus(near: false, coarse: true) }
+                    .keyboardShortcut("]", modifiers: .shift)
+                    .disabled(!model.camera.isLive)
+                Divider()
+                Toggle("Focus Peaking", isOn: Binding(get: { model.peaking }, set: { model.peaking = $0 }))
+                Picker("Peaking Color", selection: Binding(get: { model.peakingColor }, set: { model.peakingColor = $0 })) {
+                    ForEach(PeakingColor.allCases) { Text($0.title).tag($0) }
+                }
+                Divider()
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }

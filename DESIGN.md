@@ -50,6 +50,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **White balance fine-tune:** while the white balance scrubber is open, a small square pad sits above it: green at the top, magenta at the bottom, blue left, amber right, like the camera's. Drag on it or use ⇧ + arrows; double-click resets. A non-zero fine-tune shows after the white balance in the row (`Daylight A2 G1`).
 - **Lock (⌘L):** a lock button left of the shutter. While locked, the row's values can't be opened, a small lock icon leads the row, and any change made on the camera body is put back with a short message.
 - **Gray card (W):** an eyedropper button right of the shutter. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
+- **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode (`MF`, `AF-S`…) follows the white balance in secondary text; `AE-L` and `AF-L` appear in the accent color only while on.
+- **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
 - **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
 - A soft black gradient (clear to 60%, 220pt tall) sits behind the bottom controls so they stay legible over bright subjects. It's a scrim, not a panel: no edge, no border.
@@ -101,6 +103,10 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | ↑ / ↓ | Change the open setting |
 | ⇧ + arrows | White balance fine-tune (while white balance is open) |
 | W | White balance from a gray card |
+| Click | Focus there |
+| [ / ] | Focus nearer / farther (⇧ for bigger steps, MF only) |
+| E / F | AE lock / AF lock |
+| P | Focus peaking |
 | ⌘L | Lock settings |
 | G | Grid on/off |
 | Z | Cycle zoom |

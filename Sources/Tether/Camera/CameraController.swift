@@ -69,6 +69,10 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var lockedSettings: [SettingKind: UInt32]?
     private var lockedFineTune: FineTune?
     private var restoringLock = false
+    /// Focus mode from the camera's focus lever (0x02000071): 3 is MF; 4, 5 and 6 are AF-S, AF-C and AF-F.
+    @Published private(set) var focusMode: UInt32?
+    @Published private(set) var exposureLocked = false
+    @Published private(set) var focusLocked = false
     private var framesThisSecond = 0
     private var fpsTimer: Timer?
 
@@ -215,6 +219,10 @@ final class CameraController: NSObject, ObservableObject {
             let value = FineTune(ab: FineTune.decode(abValue), gm: FineTune.decode(gmValue))
             if fineTune != value { fineTune = value }
         }
+        if let reply = try? await send(PTPOp.panasonicGetProperty, [Focus.modeCode]), reply.ok,
+           let mode = PanasonicProperty.value(reply.data), focusMode != mode {
+            focusMode = mode
+        }
         enforceLock()
     }
 
@@ -266,6 +274,45 @@ final class CameraController: NSObject, ObservableObject {
         if value.gm != old.gm {
             try await setProperty(FineTune.greenMagentaCode, FineTune.encode(value.gm), size: 2, label: "white balance fine-tune")
         }
+    }
+
+    // MARK: Focus
+
+    var isManualFocus: Bool { focusMode == Focus.manual }
+
+    /// Runs the camera's own autofocus once, at its current AF area.
+    func autofocusOnce() async throws {
+        let reply = try await send(PTPOp.panasonicRecControlAFAE, [Focus.oneShotAF])
+        guard reply.ok else { throw CameraError.camera(String(format: "The camera didn't autofocus (0x%04X).", reply.code)) }
+    }
+
+    /// Moves the focus motor for a short time, then stops it. Only works in MF.
+    func driveFocus(_ speed: Focus.Drive, seconds: Double) async throws {
+        let reply = try await send(PTPOp.panasonicFocusDrive, [Focus.driveSelector], data: Focus.drivePayload(speed.rawValue))
+        guard reply.ok else {
+            throw CameraError.camera(String(format: "The camera didn't move focus (0x%04X). Set the focus lever to MF.", reply.code))
+        }
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        let stop = try await send(PTPOp.panasonicFocusDrive, [Focus.driveSelector], data: Focus.drivePayload(0))
+        guard stop.ok else { throw CameraError.camera("The camera may not have stopped moving focus. Check it before moving focus again.") }
+    }
+
+    /// AE lock and AF lock. The camera only has "clear both", so unlocking one re-locks the other.
+    func setExposureLock(_ on: Bool) async throws { try await applyAFAELocks(ae: on, af: focusLocked) }
+    func setFocusLock(_ on: Bool) async throws { try await applyAFAELocks(ae: exposureLocked, af: on) }
+
+    private func applyAFAELocks(ae: Bool, af: Bool) async throws {
+        let code: UInt32 = ae && af ? Focus.lockAFAE : (ae ? Focus.lockAE : (af ? Focus.lockAF : Focus.lockClear))
+        if (!ae || !af) && (exposureLocked || focusLocked) {
+            let clear = try await send(PTPOp.panasonicRecControlAFAE, [Focus.lockClear])
+            guard clear.ok else { throw CameraError.camera(String(format: "The camera didn't clear the lock (0x%04X).", clear.code)) }
+        }
+        if code != Focus.lockClear {
+            let reply = try await send(PTPOp.panasonicRecControlAFAE, [code])
+            guard reply.ok else { throw CameraError.camera(String(format: "The camera didn't lock (0x%04X).", reply.code)) }
+        }
+        exposureLocked = ae
+        focusLocked = af
     }
 
     // MARK: Lock
@@ -461,6 +508,9 @@ final class CameraController: NSObject, ObservableObject {
         settings = [:]
         whiteBalancePreset = nil
         fineTune = FineTune()
+        focusMode = nil
+        exposureLocked = false
+        focusLocked = false
         camera = nil
         knownHandles = nil
         finished.removeAll()
