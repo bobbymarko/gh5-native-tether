@@ -54,6 +54,8 @@ final class CameraController: NSObject, ObservableObject {
     var onDownloadFailed: ((String) -> Void)?
     var onError: ((String) -> Void)?
     var destinationFolder: () -> URL = { FileManager.default.temporaryDirectory }
+    /// Renames a download: (camera file name, folder) → file name to save as.
+    var fileName: (String, URL) -> String = { name, _ in name }
 
     private let browser = ICDeviceBrowser()
     private var camera: ICCameraDevice?
@@ -435,6 +437,7 @@ final class CameraController: NSObject, ObservableObject {
         Task { @MainActor in
             defer { self.inFlight.remove(handle) }
             var name = "photo"
+            var shown = "photo"   // the name it's saved as
             do {
                 let infoReply = try await self.sendWhenReady(PTPOp.getObjectInfo, [handle])
                 guard infoReply.ok, let info = PTPObjectInfo(infoReply.data), !info.isFolder else { return }
@@ -444,7 +447,10 @@ final class CameraController: NSObject, ObservableObject {
                 self.savedFiles.insert(key)
                 self.knownHandles?.insert(handle)
                 if !volatile { self.finished.insert(handle) }
-                self.onDownloadBegan?(name)
+                let folder = self.destinationFolder()
+                let url = Self.uniqueURL(in: folder, name: self.fileName(name, folder))
+                shown = url.lastPathComponent
+                self.onDownloadBegan?(shown)
 
                 var bytes = Data(capacity: Int(info.size))
                 var offset: UInt32 = 0
@@ -464,12 +470,11 @@ final class CameraController: NSObject, ObservableObject {
                     offset += UInt32(part.data.count)
                 }
 
-                let url = Self.uniqueURL(in: self.destinationFolder(), name: name)
                 try bytes.write(to: url, options: .atomic)
                 self.onDownloaded?(url)
             } catch {
                 self.savedFiles = self.savedFiles.filter { !$0.hasPrefix(name + "|") }
-                self.onDownloadFailed?(name)
+                self.onDownloadFailed?(shown)
                 self.onError?("Couldn't download \(name): \(error.localizedDescription)")
             }
         }

@@ -170,6 +170,16 @@ struct SettingsRow: View {
             if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
             if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
             ModeLabel(name: model.luts.selectedName)
+            if !model.naming.slug.isEmpty {
+                Button { model.naming.ask() } label: {
+                    Text(model.naming.slug.uppercased())
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(1.2)
+                        .foregroundStyle(Theme.text)
+                }
+                .buttonStyle(.plain)
+                .help("Photos are named after this product (⌘N to change)")
+            }
         }
         .font(.system(size: 13, weight: .semibold).monospacedDigit())
         .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)

@@ -56,6 +56,16 @@ struct TetherApp: App {
                     ForEach(PeakingColor.allCases) { Text($0.title).tag($0) }
                 }
                 Divider()
+                Button(model.naming.slug.isEmpty ? "Name Photos by Product…" : "Change Product…") { model.naming.ask() }
+                    .keyboardShortcut("n")
+                Menu("Rate Photo") {
+                    ForEach(1...5, id: \.self) { n in
+                        Button(String(repeating: "★", count: n)) { model.rate(n) }
+                    }
+                    Button("No Rating") { model.rate(0) }
+                    Button("Reject") { model.rate(Sidecar.reject) }
+                }
+                Divider()
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }

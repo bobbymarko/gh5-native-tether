@@ -7,6 +7,7 @@ import SwiftUI
 final class AppModel: ObservableObject {
     let camera = CameraController()
     let session = SessionStore()
+    let naming = Naming()
     let stack = FocusStack()
     let luts = LUTStore()
     let renderer = FrameRenderer()
@@ -88,7 +89,10 @@ final class AppModel: ObservableObject {
         session.grader = { [renderer] in renderer.grade($0) }
 
         camera.destinationFolder = { [weak self, session] in
-            MainActor.assumeIsolated { self?.stack.folder ?? session.folder }
+            MainActor.assumeIsolated { self?.stack.folder ?? self?.shootFolder ?? session.folder }
+        }
+        camera.fileName = { [weak self] name, folder in
+            MainActor.assumeIsolated { self?.naming.fileName(for: name, in: folder) ?? name }
         }
         camera.onFrame = { [weak self] jpeg in
             guard let self else { return }
@@ -157,6 +161,7 @@ final class AppModel: ObservableObject {
         // Forward nested changes so views observing the model refresh.
         camera.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         stack.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        naming.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         luts.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
     }
@@ -267,6 +272,22 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Naming and culling
+
+    /// Where new photos go: the day's folder, or the product's folder inside it.
+    var shootFolder: URL { naming.folder(in: session.folder) }
+
+    /// Rates the photo under review, or the latest one in live view. 0 clears, -1 rejects; the same rating again clears it.
+    func rate(_ rating: Int) {
+        guard let shot = session.selectedShot ?? session.shots.last(where: { !$0.files.isEmpty }) else { return }
+        let value = shot.rating == rating ? 0 : rating
+        do {
+            try session.setRating(value, for: shot.id)
+        } catch {
+            show("Couldn't save the rating: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: Overlays
 
     func togglePin() {
@@ -334,7 +355,7 @@ final class AppModel: ObservableObject {
     func toggleStack() {
         if stack.isRunning { stack.stop(); return }
         guard camera.isLive else { return }
-        stack.run(camera: camera, sessionFolder: session.folder, capture: { [weak self] in
+        stack.run(camera: camera, sessionFolder: shootFolder, capture: { [weak self] in
             await self?.captureAndWait()
         }, onError: { [weak self] in self?.show($0) }, onDone: { [weak self] count, folder in
             self?.show("Focus stack done: \(count) photos in “\(folder.lastPathComponent)”.")
@@ -515,6 +536,9 @@ final class AppModel: ObservableObject {
             case "c": self.showClipping.toggle(); return nil
             case "i": self.showReadout.toggle(); return nil
             case "r": self.togglePin(); return nil
+            case "1", "2", "3", "4", "5": self.rate(Int(event.charactersIgnoringModifiers!)!); return nil
+            case "0": self.rate(0); return nil
+            case "x": self.rate(Sidecar.reject); return nil
             case "e": self.toggleExposureLock(); return nil
             case "f": self.toggleFocusLock(); return nil
             case "[": self.nudgeFocus(near: true, coarse: false); return nil

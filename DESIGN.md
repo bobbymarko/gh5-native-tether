@@ -52,6 +52,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Gray card (W):** an eyedropper button right of the shutter. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
 - **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode (`MF`, `AF-S`…) follows the white balance in secondary text; `AE-L` and `AF-L` appear in the accent color only while on.
 - **Exposure checks:** a histogram in a small glass panel at the top right (red, green and blue drawn additively, so where they overlap it's white); clipping warnings painted over the picture (blown highlights red, crushed shadows blue); and an RGB readout beside the pointer, `R 222  G 211  B 214`, in semibold monospaced digits with the tight text shadow. All three are measured on the graded picture. They're in the Overlays menu, on H, C and I.
+- **Product name:** when photos are named by product, the name shows at the end of the settings row in tracked capitals (`MUG-BLUE`), in primary text; click it to change it.
+- **Ratings in the strip:** stars in the accent color at the bottom left of a tile; a rejected tile is darkened with an × in the middle. Tiles touch, with no gaps.
 - **Overlays button** (second from the left, `square.on.square.dashed`; accent when any overlay is on): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
 - **Focus stack:** a stack button right of the eyedropper opens a one-line glass capsule above the settings row: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
 - **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
@@ -116,6 +118,9 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | H | Histogram |
 | C | Clipping warnings |
 | I | RGB readout |
+| 1–5 / 0 | Star the photo under review (or the latest), clear stars |
+| X | Reject |
+| ⌘N | Name photos by product |
 | R | Pin or unpin the selected (or latest) shot as the ghost |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |
@@ -128,7 +133,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Camera unplugged:** back to Searching; the session's photos stay in the strip.
 
 ## Files
-- Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`.
+- Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`, or as `<product>_001.RW2` in `<yyyy-mm-dd>/<product>/` when named by product.
+- Ratings go to XMP sidecars beside the photo: `name.xmp` and `name.RW2.xmp`.
 - Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
 - The overlay template is copied to `~/Library/Application Support/Tether/Overlay.png`.
 - Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.

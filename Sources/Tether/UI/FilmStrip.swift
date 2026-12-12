@@ -11,7 +11,7 @@ struct FilmStrip: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
+                HStack(spacing: 0) {
                     ForEach(model.session.shots) { shot in
                         ShotTile(shot: shot, active: model.session.selectedID == shot.id)
                             .id(shot.id)
@@ -68,6 +68,25 @@ struct ShotTile: View {
                         .aspectRatio(contentMode: .fill)
                 } else {
                     ProgressView().controlSize(.small)
+                }
+                if shot.rating == Sidecar.reject {
+                    Color.black.opacity(0.55)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                } else if shot.rating > 0 {
+                    VStack {
+                        Spacer()
+                        HStack(spacing: 1) {
+                            ForEach(0..<shot.rating, id: \.self) { _ in
+                                Image(systemName: "star.fill").font(.system(size: 8, weight: .semibold))
+                            }
+                            Spacer()
+                        }
+                        .foregroundStyle(Theme.accent)
+                        .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
+                        .padding(6)
+                    }
                 }
             }
         }

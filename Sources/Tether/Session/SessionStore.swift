@@ -10,6 +10,8 @@ final class SessionStore: ObservableObject {
         var baseThumb: CGImage?     // ungraded, small
         var thumb: CGImage?         // with the current LUT
         var downloading = true
+        /// 1–5 stars, 0 for none, -1 rejected.
+        var rating = 0
 
         var displayName: String {
             let raw = files.first { Self.rawExtensions.contains($0.pathExtension.lowercased()) }
@@ -89,6 +91,12 @@ final class SessionStore: ObservableObject {
                 }
             }
         }
+    }
+
+    func setRating(_ rating: Int, for id: String) throws {
+        guard let i = shots.firstIndex(where: { $0.id == id }), let file = shots[i].bestFile else { return }
+        try Sidecar.write(rating: rating, for: file)
+        shots[i].rating = rating
     }
 
     func step(_ delta: Int) {
