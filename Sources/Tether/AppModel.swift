@@ -185,7 +185,7 @@ final class AppModel: ObservableObject {
         focusing = true
         Task { @MainActor in
             defer { self.focusing = false }
-            do { try await self.camera.driveFocus(.toward(near: near, fast: coarse), seconds: coarse ? 0.1 : 0.05) }
+            do { try await self.camera.driveFocus(.toward(near: near, fast: coarse), seconds: coarse ? 0.03 : 0.25) }
             catch { self.show(error.localizedDescription) }
         }
     }
