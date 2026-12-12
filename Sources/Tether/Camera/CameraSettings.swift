@@ -208,6 +208,11 @@ enum Focus {
 
     static let driveSelector: UInt32 = 0x0301_0011
 
+    /// Custom ▸ Focus/Release Shutter ▸ MF Assist (0 is off). Found by reading every property before and after
+    /// changing it on a GH5. While it's on, moving focus covers the middle of live view with a magnified inset.
+    static let assistCode: UInt32 = 0x0200_0122
+    static let assistOff: UInt32 = 0
+
     enum Drive: UInt16 {
         // Checked on a GH5 with the Olympus 12-40: driving 1 ends with the far wall sharp, 4 with the nearest
         // object sharp. (libgphoto2's separate "Near/Far" config sends these the other way round.)

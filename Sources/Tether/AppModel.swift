@@ -254,9 +254,11 @@ final class AppModel: ObservableObject {
             defer { self.focusing = false }
             do {
                 if self.camera.isManualFocus {
-                    try await ContrastAF(camera: self.camera) { [weak self] in
-                        self?.latestJPEG.flatMap { Sharpness.measure($0, at: point) }
-                    }.run()
+                    try await self.camera.withoutFocusAssist {
+                        try await ContrastAF(camera: self.camera) { [weak self] in
+                            self?.latestJPEG.flatMap { Sharpness.measure($0, at: point) }
+                        }.run()
+                    }
                 } else {
                     try await self.camera.autofocusOnce()
                     self.show("The camera focused on its own AF area. Set the focus lever to MF to focus where you click.")

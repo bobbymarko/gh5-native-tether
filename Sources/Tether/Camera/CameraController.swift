@@ -199,6 +199,7 @@ final class CameraController: NSObject, ObservableObject {
     private func startSettingsPolling() {
         settingsTask?.cancel()
         settingsTask = Task { @MainActor [weak self] in
+            await self?.restoreFocusAssist()
             var tick = 0
             while !Task.isCancelled {
                 await self?.refreshSettings()
@@ -325,6 +326,31 @@ final class CameraController: NSObject, ObservableObject {
         let stop = try await send(PTPOp.panasonicFocusDrive, [Focus.driveSelector], data: Focus.drivePayload(0))
         focusPosition += Focus.steps(speed, seconds: seconds)
         guard stop.ok else { throw CameraError.camera("The camera may not have stopped moving focus. Check it before moving focus again.") }
+    }
+
+    /// Runs `body` with the camera's MF Assist turned off, so its magnified inset doesn't cover live view while focus
+    /// moves, then puts the photographer's setting back. The setting is also saved, so if the camera is unplugged
+    /// mid-way it's put back on the next connection.
+    func withoutFocusAssist<T>(_ body: () async throws -> T) async throws -> T {
+        guard let reply = try? await send(PTPOp.panasonicGetProperty, [Focus.assistCode]), reply.ok,
+              let original = PanasonicProperty.value(reply.data), original != Focus.assistOff,
+              (try? await setProperty(Focus.assistCode, Focus.assistOff, size: 2, label: "MF Assist")) != nil
+        else { return try await body() }
+        UserDefaults.standard.set(Int(original), forKey: Self.assistRestoreKey)
+        let result: Result<T, Error>
+        do { result = .success(try await body()) } catch { result = .failure(error) }
+        await restoreFocusAssist()
+        return try result.get()
+    }
+
+    private static let assistRestoreKey = "mfAssistToRestore"
+
+    /// Puts back an MF Assist setting left off by a focus run that was cut short.
+    private func restoreFocusAssist() async {
+        guard let value = UserDefaults.standard.object(forKey: Self.assistRestoreKey) as? Int else { return }
+        if (try? await setProperty(Focus.assistCode, UInt32(value), size: 2, label: "MF Assist")) != nil {
+            UserDefaults.standard.removeObject(forKey: Self.assistRestoreKey)
+        }
     }
 
     /// One fine step, the repeatable unit used for focus stacking.
