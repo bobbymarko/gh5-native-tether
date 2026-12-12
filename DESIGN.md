@@ -68,7 +68,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 
 ### Film strip (bottom edge)
 - An 88pt band in the chrome color, with no hairline or border.
-- Thumbnails for this session's photos, oldest on the left. They fill the tray's height edge to edge, 4:3, with only a 2pt gap between them and no corner frames, outlines or rings.
+- Thumbnails for this session's photos, oldest on the left. They fill the tray's height edge to edge, 4:3, touching with no gap between them, and no corner frames, outlines or rings.
 - Inactive thumbnails sit at about 45% opacity. The active item is at 100%, which is the only selection indicator.
 - A photo that's still downloading shows as a dim tile with a small spinner.
 - **The last item is always live:** a tile showing the moving live view, with no dot or badge. Clicking it returns to live view; it's at full opacity while live view is showing.
