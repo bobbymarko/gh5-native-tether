@@ -8,7 +8,7 @@ The design was tightened to avoid generic "AI-made" UI (see principle 6 in [DESI
 - [x] Show errors as plain text on a soft scrim, without the capsule.
 - [x] Mode label: drop the glass capsule behind the LUT name; text only.
 - [x] Film strip: no hairline on top, no tile borders, rings or rounded frames.
-- [x] Film strip: thumbnails fill the tray's height edge to edge with a 2pt gap.
+- [x] Film strip: thumbnails fill the tray's height edge to edge, touching, with no gap.
 - [x] Film strip: inactive thumbnails at ~45% opacity; the active one at 100% is the only selection indicator.
 - [x] Live tile: remove the red dot and "LIVE" badge; it's the moving live image, full opacity when live view is showing.
 - [x] Remove the now-unused `live`, `ok`, `busy` and `chromeLine` colors.
