@@ -54,7 +54,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Focus stack:** a stack button right of the eyedropper opens a one-line glass capsule above the settings row: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
 - **Peaking (P):** a scope button next to the grid. Peaking is drawn on top after the LUT.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
-- **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
+- **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it. All text over the picture uses one tight drop shadow (black 60%, 1 pt blur, 0.5 pt down), like iOS Camera; no soft glow.
 - A soft black gradient (clear to 60%, 220pt tall) sits behind the bottom controls so they stay legible over bright subjects. It's a scrim, not a panel: no edge, no border.
 
 ### Top of the window

@@ -174,8 +174,7 @@ struct SettingsRow: View {
             ModeLabel(name: model.luts.selectedName)
         }
         .font(.system(size: 13, weight: .semibold).monospacedDigit())
-        .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
-        .shadow(color: .black.opacity(0.5), radius: 8)
+        .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
     }
 
     private func label(_ kind: SettingKind, _ state: SettingState) -> String {
@@ -231,7 +230,7 @@ struct SettingScrubber: View {
             }
         }
         .frame(height: 30)
-        .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
+        .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
     }
 }
 
@@ -410,6 +409,6 @@ struct ErrorText: View {
             .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 560)
-            .shadow(color: .black.opacity(0.6), radius: 4)
+            .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
     }
 }
