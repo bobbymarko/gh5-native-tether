@@ -63,6 +63,12 @@ final class CameraController: NSObject, ObservableObject {
     /// Settings being changed right now; polling doesn't overwrite them until the change lands.
     private var settingsInFlight = Set<SettingKind>()
     private var whiteBalancePreset: UInt32?
+    @Published private(set) var fineTune = FineTune()
+    private var fineTuneInFlight = false
+    /// Values to hold while settings are locked; nil when unlocked.
+    @Published private(set) var lockedSettings: [SettingKind: UInt32]?
+    private var lockedFineTune: FineTune?
+    private var restoringLock = false
     private var framesThisSecond = 0
     private var fpsTimer: Timer?
 
@@ -202,28 +208,102 @@ final class CameraController: NSObject, ObservableObject {
             let state = SettingState(current: current, options: SettingFormat.options(kind, raw: parsed.options))
             if settings[kind] != state { settings[kind] = state }
         }
+        if !fineTuneInFlight,
+           let ab = try? await send(PTPOp.panasonicGetProperty, [FineTune.amberBlueCode]), ab.ok, let abValue = PanasonicProperty.value(ab.data),
+           let gm = try? await send(PTPOp.panasonicGetProperty, [FineTune.greenMagentaCode]), gm.ok, let gmValue = PanasonicProperty.value(gm.data),
+           !fineTuneInFlight {
+            let value = FineTune(ab: FineTune.decode(abValue), gm: FineTune.decode(gmValue))
+            if fineTune != value { fineTune = value }
+        }
+        enforceLock()
     }
 
+    /// Changes a setting from the UI. Ignored while settings are locked.
     func set(_ kind: SettingKind, to value: UInt32) {
-        guard camera != nil, settings[kind]?.current != value else { return }
+        guard camera != nil, lockedSettings == nil, settings[kind]?.current != value else { return }
+        Task { @MainActor in
+            do { try await self.apply(kind, value) } catch { self.onError?(error.localizedDescription) }
+            await self.refreshSettings()
+        }
+    }
+
+    /// Sets a value on the camera and waits for it to be accepted.
+    func apply(_ kind: SettingKind, _ value: UInt32) async throws {
+        guard camera != nil else { return }
         settings[kind]?.current = value
         settingsInFlight.insert(kind)
+        defer { settingsInFlight.remove(kind) }
+        if kind == .whiteBalance, value & WhiteBalance.kelvinFlag != 0 {
+            // Kelvin lives in a "color temperature" white balance slot; switch to one first if needed.
+            if !WhiteBalance.temperatureSlots.contains(whiteBalancePreset ?? 0) {
+                try await setProperty(kind.setCode, WhiteBalance.temperatureSlot, size: 2, label: "white balance")
+                whiteBalancePreset = WhiteBalance.temperatureSlot
+            }
+            try await setProperty(WhiteBalance.kelvinCode, value & 0xFFFF, size: 2, label: "color temperature")
+        } else {
+            try await setProperty(kind.setCode, value, size: kind.valueSize, label: kind.title.lowercased())
+            if kind == .whiteBalance { whiteBalancePreset = value }
+        }
+    }
+
+    /// Changes white balance fine-tune from the UI. Ignored while settings are locked.
+    func setFineTune(_ value: FineTune) {
+        guard camera != nil, lockedSettings == nil, value != fineTune else { return }
         Task { @MainActor in
+            do { try await self.applyFineTune(value) } catch { self.onError?(error.localizedDescription) }
+        }
+    }
+
+    func applyFineTune(_ value: FineTune) async throws {
+        guard camera != nil else { return }
+        let old = fineTune
+        fineTune = value
+        fineTuneInFlight = true
+        defer { fineTuneInFlight = false }
+        if value.ab != old.ab {
+            try await setProperty(FineTune.amberBlueCode, FineTune.encode(value.ab), size: 2, label: "white balance fine-tune")
+        }
+        if value.gm != old.gm {
+            try await setProperty(FineTune.greenMagentaCode, FineTune.encode(value.gm), size: 2, label: "white balance fine-tune")
+        }
+    }
+
+    // MARK: Lock
+
+    var isLocked: Bool { lockedSettings != nil }
+
+    /// Remembers the current values; if they change on the camera body, they're put back.
+    func setLocked(_ locked: Bool) {
+        guard locked else { lockedSettings = nil; lockedFineTune = nil; return }
+        lockedSettings = settings.mapValues(\.current)
+        lockedFineTune = fineTune
+        var autos: [String] = []
+        if let iso = settings[.iso]?.current, iso >= 0xFFFF_FFFE { autos.append("ISO") }
+        if let wb = settings[.whiteBalance]?.current, [0x0002, 0x8014, 0x8015].contains(wb) { autos.append("white balance") }
+        if !autos.isEmpty {
+            onError?("Settings locked, but \(autos.joined(separator: " and ")) \(autos.count > 1 ? "are" : "is") on auto, so the camera can still change \(autos.count > 1 ? "them" : "it").")
+        }
+    }
+
+    private func enforceLock() {
+        guard let locked = lockedSettings, !restoringLock else { return }
+        let changed = SettingKind.allCases.filter { kind in
+            guard let want = locked[kind], let have = settings[kind]?.current else { return false }
+            return want != have && settings[kind]?.isAdjustable == true
+        }
+        let fineTuneChanged = lockedFineTune.map { $0 != fineTune } ?? false
+        guard !changed.isEmpty || fineTuneChanged else { return }
+        restoringLock = true
+        Task { @MainActor in
+            defer { self.restoringLock = false }
             do {
-                if kind == .whiteBalance, value & WhiteBalance.kelvinFlag != 0 {
-                    // Kelvin lives in a "color temperature" white balance slot; switch to one first if needed.
-                    if !WhiteBalance.temperatureSlots.contains(self.whiteBalancePreset ?? 0) {
-                        try await self.setProperty(kind.setCode, WhiteBalance.temperatureSlot, size: 2, label: "white balance")
-                    }
-                    try await self.setProperty(WhiteBalance.kelvinCode, value & 0xFFFF, size: 2, label: "color temperature")
-                } else {
-                    try await self.setProperty(kind.setCode, value, size: kind.valueSize, label: kind.title.lowercased())
-                }
+                for kind in changed { try await self.apply(kind, locked[kind]!) }
+                if fineTuneChanged, let ft = self.lockedFineTune { try await self.applyFineTune(ft) }
+                let names = changed.map { $0.title.lowercased() } + (fineTuneChanged ? ["white balance fine-tune"] : [])
+                self.onError?("Settings are locked, so Tether put back the \(names.joined(separator: ", ")) changed on the camera. Unlock with ⌘L.")
             } catch {
                 self.onError?(error.localizedDescription)
             }
-            self.settingsInFlight.remove(kind)
-            await self.refreshSettings()
         }
     }
 
@@ -380,6 +460,7 @@ final class CameraController: NSObject, ObservableObject {
         settingsTask = nil
         settings = [:]
         whiteBalancePreset = nil
+        fineTune = FineTune()
         camera = nil
         knownHandles = nil
         finished.removeAll()

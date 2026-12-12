@@ -20,6 +20,13 @@ struct TetherApp: App {
             CommandMenu("Camera") {
                 Button("Take Photo") { model.capture() }
                     .disabled(!model.camera.isLive)
+                Divider()
+                Toggle("Lock Settings", isOn: Binding(get: { model.camera.isLocked }, set: { _ in model.toggleLock() }))
+                    .keyboardShortcut("l", modifiers: .command)
+                    .disabled(!model.camera.isLive)
+                Button("White Balance from Gray Card") { model.startGrayCard() }
+                    .disabled(!model.camera.isLive || model.camera.isLocked)
+                Divider()
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }

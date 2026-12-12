@@ -31,10 +31,10 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 1. **Exposure and white balance panel**
    - [x] Aperture, shutter speed, ISO and exposure compensation, read from and written to the camera.
    - [x] White balance: presets and exact Kelvin.
-   - [ ] White balance fine-tune (amber–blue `0x02000053`, green–magenta `0x02000054`).
+   - [x] White balance fine-tune (amber–blue `0x02000053`, green–magenta `0x02000054`), ±9 each; positive is blue and green. The camera keeps a separate fine-tune for each white balance mode.
    - [x] Keep values in sync when they're changed on the camera body (polled every 2 seconds).
-   - [ ] Option to lock settings so the camera can't drift between shots in a series.
-   - [ ] Gray-card WB: click a gray card in live view, compute Kelvin and tint, and set them on the camera.
+   - [x] Option to lock settings so the camera can't drift between shots in a series (⌘L). Not yet tested: changing a value on the camera body while locked, which should be put back.
+   - [x] Gray-card WB (W): click a gray card in live view; the app steps Kelvin and green–magenta until the patch reads neutral. Not yet tested with a real gray card under studio light.
 2. **Focus control**
    - [ ] Click in live view to move the AF area there and run one-shot AF.
    - [ ] AF lock and AE lock toggles.

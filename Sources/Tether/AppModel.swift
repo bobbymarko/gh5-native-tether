@@ -19,6 +19,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var zoom: CGFloat = 1
     /// The camera setting whose scrubber is open, if any.
     @Published var activeSetting: SettingKind?
+    /// Waiting for a click on a gray card in live view.
+    @Published private(set) var pickingGrayCard = false
+    /// Adjusting white balance from a gray card.
+    @Published private(set) var balancing = false
+    private var latestJPEG: Data?
     @Published private(set) var liveThumb: CGImage?
     @Published private(set) var flash = false
     @Published private(set) var toast: String?
@@ -35,6 +40,7 @@ final class AppModel: ObservableObject {
         camera.destinationFolder = { [session] in session.folder }
         camera.onFrame = { [weak self] jpeg in
             guard let self else { return }
+            self.latestJPEG = jpeg
             self.renderer.renderLive(jpeg) { image in
                 self.liveCanvas.view?.image = image
                 self.frameCount += 1
@@ -59,6 +65,8 @@ final class AppModel: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] state in
                 guard let self, case .live = state else {
+                    self?.cancelGrayCard()
+                    self?.latestJPEG = nil
                     self?.liveThumb = nil
                     self?.liveCanvas.view?.image = nil
                     return
@@ -114,6 +122,60 @@ final class AppModel: ObservableObject {
         camera.set(kind, to: state.options[next])
     }
 
+    /// Nudges white balance fine-tune: x is amber (+) / blue (−), y is green (+) / magenta (−), as on the pad.
+    func nudgeFineTune(x: Int, y: Int) {
+        let ft = camera.fineTune
+        let clamp = { (v: Int) in min(max(v, FineTune.range.lowerBound), FineTune.range.upperBound) }
+        camera.setFineTune(FineTune(ab: clamp(ft.ab - x), gm: clamp(ft.gm + y)))
+    }
+
+    func toggleLock() {
+        camera.setLocked(!camera.isLocked)
+        if camera.isLocked { activeSetting = nil }
+    }
+
+    // MARK: Gray card
+
+    func startGrayCard() {
+        guard camera.isLive, !balancing else { return }
+        if camera.isLocked { show("Settings are locked. Unlock with ⌘L to set white balance from a gray card."); return }
+        if pickingGrayCard { cancelGrayCard(); return }
+        if session.selectedID != nil {
+            withAnimation(.smooth(duration: 0.25)) { session.selectedID = nil }
+        }
+        activeSetting = nil
+        pickingGrayCard = true
+        show("Click the gray card in the picture.")
+        liveCanvas.view?.onPick = { [weak self] point in self?.balance(at: point) }
+    }
+
+    func cancelGrayCard() {
+        guard pickingGrayCard else { return }
+        pickingGrayCard = false
+        liveCanvas.view?.onPick = nil
+    }
+
+    private func balance(at point: CGPoint) {
+        cancelGrayCard()
+        balancing = true
+        show("Setting white balance from the gray card…")
+        Task { @MainActor in
+            defer { self.balancing = false }
+            let balancer = GrayCardBalancer(camera: self.camera) { [weak self] in
+                self?.latestJPEG.flatMap { PatchSampler.sample($0, at: point) }
+            }
+            do {
+                let result = try await balancer.run()
+                await self.camera.refreshSettings()
+                let tint = FineTune(ab: 0, gm: result.gm).label
+                self.show("White balance set to \(result.kelvin)K\(tint.isEmpty ? "" : " " + tint)"
+                          + (result.neutral ? "." : ". The card isn't fully neutral; check that it's evenly lit."))
+            } catch {
+                self.show(error.localizedDescription)
+            }
+        }
+    }
+
     func cycleZoom() {
         let next: CGFloat = zoom < 1.5 ? 2 : (zoom < 3 ? 4 : 1)
         activeCanvas.view?.setZoom(next, animated: true)
@@ -163,10 +225,16 @@ final class AppModel: ObservableObject {
             guard mods.isEmpty, !(NSApp.keyWindow?.firstResponder is NSTextView) else { return event }
             switch event.keyCode {
             case 49: self.capture(); return nil                                   // space
+            case 123...126 where self.activeSetting == .whiteBalance && event.modifierFlags.contains(.shift):
+                // ⇧ + arrows move the fine-tune point, as on the pad
+                let x = event.keyCode == 124 ? 1 : (event.keyCode == 123 ? -1 : 0)
+                let y = event.keyCode == 126 ? 1 : (event.keyCode == 125 ? -1 : 0)
+                self.nudgeFineTune(x: x, y: y); return nil
             case 123: withAnimation(.smooth(duration: 0.25)) { self.session.step(-1) }; return nil
             case 124: withAnimation(.smooth(duration: 0.25)) { self.session.step(1) }; return nil
             case 126 where self.activeSetting != nil: self.stepSetting(1); return nil            // up
             case 125 where self.activeSetting != nil: self.stepSetting(-1); return nil           // down
+            case 53 where self.pickingGrayCard: self.cancelGrayCard(); return nil
             case 53 where self.activeSetting != nil: self.activeSetting = nil; return nil         // esc closes the scrubber first
             case 53: withAnimation(.smooth(duration: 0.25)) { self.session.selectedID = nil }; return nil
             default: break
@@ -174,6 +242,7 @@ final class AppModel: ObservableObject {
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "g": self.showGrid.toggle(); return nil
             case "z": self.cycleZoom(); return nil
+            case "w": self.startGrayCard(); return nil
             default: return event
             }
         }

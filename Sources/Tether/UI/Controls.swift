@@ -1,14 +1,24 @@
 import SwiftUI
 
-/// iOS Camera–style controls: glass icons either side of a big white shutter, mode label above.
+/// iOS Camera–style controls: glass icons either side of a big white shutter, camera settings above.
 struct ShootingControls: View {
     @EnvironmentObject var model: AppModel
+    /// Horizontal center of each value in the settings row, so its scrubber can open right over it.
+    @State private var anchors: [SettingKind: CGFloat] = [:]
 
     var body: some View {
         VStack(spacing: 12) {
             if let kind = model.activeSetting, let state = model.camera.settings[kind] {
-                SettingScrubber(kind: kind, state: state)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                let anchor = anchors[kind]
+                VStack(spacing: 12) {
+                    if kind == .whiteBalance {
+                        FineTunePad()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .offset(x: (anchor ?? 0) - FineTunePad.size / 2)
+                    }
+                    SettingScrubber(kind: kind, state: state, anchorX: anchor)
+                }
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             SettingsRow()
 
@@ -18,6 +28,11 @@ struct ShootingControls: View {
                     IconButton(symbol: "grid", active: model.showGrid, help: "Grid (G)") {
                         model.showGrid.toggle()
                     }
+                    IconButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
+                               help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
+                        model.toggleLock()
+                    }
+                    .disabled(!model.camera.isLive)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
@@ -25,6 +40,11 @@ struct ShootingControls: View {
                     .padding(.horizontal, 34)
 
                 HStack(spacing: 14) {
+                    IconButton(symbol: "eyedropper", active: model.pickingGrayCard || model.balancing,
+                               help: "White balance from a gray card (W)") {
+                        model.startGrayCard()
+                    }
+                    .disabled(!model.camera.isLive)
                     ZoomButton(zoom: model.zoom) { model.cycleZoom() }
                     IconButton(symbol: "folder", help: "Show photos in Finder") {
                         model.session.revealFolder()
@@ -33,8 +53,18 @@ struct ShootingControls: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .frame(maxWidth: .infinity)
+        .coordinateSpace(name: "controls")
+        .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }
         .padding(.bottom, 22)
         .animation(.smooth(duration: 0.2), value: model.activeSetting)
+    }
+}
+
+struct SettingAnchorKey: PreferenceKey {
+    static var defaultValue: [SettingKind: CGFloat] = [:]
+    static func reduce(value: inout [SettingKind: CGFloat], nextValue: () -> [SettingKind: CGFloat]) {
+        value.merge(nextValue()) { $1 }
     }
 }
 
@@ -44,20 +74,32 @@ struct SettingsRow: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        let locked = model.camera.isLocked
         HStack(spacing: 22) {
+            if locked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .help("Settings are locked (⌘L)")
+            }
             ForEach(SettingKind.allCases) { kind in
                 if let state = model.camera.settings[kind] {
                     let active = model.activeSetting == kind
+                    let enabled = state.isAdjustable && !locked
                     Button {
                         model.activeSetting = active ? nil : kind
                     } label: {
-                        Text(SettingFormat.label(kind, state.current))
-                            .foregroundStyle(active ? Theme.accent : (state.isAdjustable ? Theme.text : Theme.textSecondary))
+                        Text(label(kind, state))
+                            .foregroundStyle(active ? Theme.accent : (enabled || locked ? Theme.text : Theme.textSecondary))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(!state.isAdjustable)
-                    .help(state.isAdjustable ? "\(kind.title) (click, then ↑/↓)" : "\(kind.title) can't be changed in the camera's current mode")
+                    .disabled(!enabled)
+                    .help(locked ? "Settings are locked (⌘L)"
+                          : state.isAdjustable ? "\(kind.title) (click, then ↑/↓)" : "\(kind.title) can't be changed in the camera's current mode")
+                    .background(GeometryReader { g in
+                        Color.clear.preference(key: SettingAnchorKey.self, value: [kind: g.frame(in: .named("controls")).midX])
+                    })
                 }
             }
             ModeLabel(name: model.luts.selectedName)
@@ -66,40 +108,105 @@ struct SettingsRow: View {
         .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
         .shadow(color: .black.opacity(0.5), radius: 8)
     }
+
+    private func label(_ kind: SettingKind, _ state: SettingState) -> String {
+        let text = SettingFormat.label(kind, state.current)
+        guard kind == .whiteBalance, !model.camera.fineTune.isZero else { return text }
+        return text + " " + model.camera.fineTune.label
+    }
 }
 
-/// A horizontal strip of a setting's values, current one centered in the accent color.
+/// A horizontal strip of a setting's values. It opens with the current value right where the row showed it,
+/// and keeps the current value there as it changes, so nearby values are a short move away.
 struct SettingScrubber: View {
     @EnvironmentObject var model: AppModel
     let kind: SettingKind
     let state: SettingState
+    /// Center of the clicked value, in the "controls" coordinate space.
+    let anchorX: CGFloat?
+
+    private static let visibleWidth: CGFloat = 560
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 20) {
-                    ForEach(state.options, id: \.self) { value in
-                        Text(SettingFormat.label(kind, value))
-                            .font(.system(size: 13, weight: value == state.current ? .semibold : .medium).monospacedDigit())
-                            .foregroundStyle(value == state.current ? Theme.accent : Theme.text.opacity(0.75))
-                            .id(value)
-                            .contentShape(Rectangle())
-                            .onTapGesture { model.camera.set(kind, to: value) }
+        GeometryReader { geo in
+            let width = geo.size.width
+            let x = anchorX ?? width / 2
+            let anchor = UnitPoint(x: width > 0 ? x / width : 0.5, y: 0.5)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 20) {
+                        ForEach(state.options, id: \.self) { value in
+                            Text(SettingFormat.label(kind, value))
+                                .font(.system(size: 13, weight: value == state.current ? .semibold : .medium).monospacedDigit())
+                                .foregroundStyle(value == state.current ? Theme.accent : Theme.text.opacity(0.75))
+                                .id(value)
+                                .contentShape(Rectangle())
+                                .onTapGesture { model.camera.set(kind, to: value) }
+                        }
                     }
+                    // Room on both sides so any value can sit under any anchor.
+                    .padding(.horizontal, width)
+                    .padding(.vertical, 6)
                 }
-                .padding(.horizontal, 280)
-                .padding(.vertical, 6)
+                .onAppear { proxy.scrollTo(state.current, anchor: anchor) }
+                .onChange(of: state.current) {
+                    withAnimation(.smooth(duration: 0.2)) { proxy.scrollTo(state.current, anchor: anchor) }
+                }
             }
-            .onAppear { proxy.scrollTo(state.current, anchor: .center) }
-            .onChange(of: state.current) {
-                withAnimation(.smooth(duration: 0.2)) { proxy.scrollTo(state.current, anchor: .center) }
+            .mask {
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+                                       .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.visibleWidth)
+                    .position(x: x, y: geo.size.height / 2)
             }
         }
-        .frame(width: 560)
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
-                                     .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                             startPoint: .leading, endPoint: .trailing))
+        .frame(height: 30)
         .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
+    }
+}
+
+/// White balance fine-tune, laid out like the camera's: green at the top, magenta at the bottom,
+/// blue on the left, amber on the right. Click or drag to set; ⇧ + arrows nudge; double-click resets.
+struct FineTunePad: View {
+    @EnvironmentObject var model: AppModel
+    static let size: CGFloat = 112
+    private let steps = CGFloat(FineTune.range.upperBound)
+
+    var body: some View {
+        let ft = model.camera.fineTune
+        let unit = (Self.size - 24) / (2 * steps)
+        ZStack {
+            Path { p in
+                p.move(to: CGPoint(x: Self.size / 2, y: 12)); p.addLine(to: CGPoint(x: Self.size / 2, y: Self.size - 12))
+                p.move(to: CGPoint(x: 12, y: Self.size / 2)); p.addLine(to: CGPoint(x: Self.size - 12, y: Self.size / 2))
+            }
+            .stroke(Theme.text.opacity(0.18), lineWidth: 1)
+            axisLabel("G").position(x: Self.size / 2, y: 6)
+            axisLabel("M").position(x: Self.size / 2, y: Self.size - 6)
+            axisLabel("B").position(x: 5, y: Self.size / 2)
+            axisLabel("A").position(x: Self.size - 5, y: Self.size / 2)
+            Circle()
+                .fill(Theme.accent)
+                .frame(width: 9, height: 9)
+                .position(x: Self.size / 2 + CGFloat(-ft.ab) * unit, y: Self.size / 2 - CGFloat(ft.gm) * unit)
+                .animation(.smooth(duration: 0.15), value: ft)
+        }
+        .frame(width: Self.size, height: Self.size)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+            let x = Int(((g.location.x - Self.size / 2) / unit).rounded())
+            let y = Int(((Self.size / 2 - g.location.y) / unit).rounded())
+            let clamp = { (v: Int) in min(max(v, FineTune.range.lowerBound), FineTune.range.upperBound) }
+            model.camera.setFineTune(FineTune(ab: clamp(-x), gm: clamp(y)))
+        })
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.camera.setFineTune(FineTune()) })
+        .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .help("White balance fine-tune: drag, or ⇧ + arrow keys. Double-click to reset.")
+    }
+
+    private func axisLabel(_ text: String) -> some View {
+        Text(text).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.textSecondary)
     }
 }
 

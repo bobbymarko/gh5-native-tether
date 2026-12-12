@@ -70,6 +70,30 @@ enum WhiteBalance {
     }
 }
 
+/// White balance fine-tune, −9…9 on each axis. Positive amber–blue is blue; positive green–magenta is green
+/// (measured on a GH5). The camera encodes negatives as 0x8000 | magnitude.
+struct FineTune: Equatable {
+    static let amberBlueCode: UInt32 = 0x0200_0053
+    static let greenMagentaCode: UInt32 = 0x0200_0054
+    static let range = -9...9
+
+    var ab = 0
+    var gm = 0
+
+    var isZero: Bool { ab == 0 && gm == 0 }
+
+    /// e.g. "A2 G1".
+    var label: String {
+        var parts: [String] = []
+        if ab != 0 { parts.append((ab > 0 ? "B" : "A") + "\(abs(ab))") }
+        if gm != 0 { parts.append((gm > 0 ? "G" : "M") + "\(abs(gm))") }
+        return parts.joined(separator: " ")
+    }
+
+    static func decode(_ raw: UInt32) -> Int { raw & 0x8000 != 0 ? -Int(raw & 0x7FFF) : Int(raw & 0x7FFF) }
+    static func encode(_ value: Int) -> UInt32 { value < 0 ? 0x8000 | UInt32(-value) : UInt32(value) }
+}
+
 /// What the app knows about one setting.
 struct SettingState: Equatable {
     var current: UInt32

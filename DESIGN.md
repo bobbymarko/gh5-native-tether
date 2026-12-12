@@ -46,6 +46,10 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
 - **Settings row:** above the shutter, the camera's aperture, shutter speed, ISO, exposure compensation and white balance as plain text (`f/2.8  1/125  ISO 400  ±0  5500K`), then the LUT name in secondary text. No labels, boxes or dividers. A value the camera's mode doesn't allow changing is shown in secondary text and can't be clicked.
 - **Scrubber:** clicking a value opens a horizontal strip of its options just above the row, current value centered in the accent color, edges fading out. Click an option, or use ↑/↓, to change it. Esc or clicking the value again closes it. White balance is one list: presets, then Kelvin from 2500K to 10000K in 100K steps.
+- The scrubber opens with the current value exactly where it sat in the row, and keeps it there while it changes, so nearby values are a short move away.
+- **White balance fine-tune:** while the white balance scrubber is open, a small square pad sits above it: green at the top, magenta at the bottom, blue left, amber right, like the camera's. Drag on it or use ⇧ + arrows; double-click resets. A non-zero fine-tune shows after the white balance in the row (`Daylight A2 G1`).
+- **Lock (⌘L):** a lock button left of the shutter. While locked, the row's values can't be opened, a small lock icon leads the row, and any change made on the camera body is put back with a short message.
+- **Gray card (W):** an eyedropper button right of the shutter. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
 - **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
 - A soft black gradient (clear to 60%, 220pt tall) sits behind the bottom controls so they stay legible over bright subjects. It's a scrim, not a panel: no edge, no border.
@@ -95,6 +99,9 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | ← / → | Previous / next item in the strip |
 | Esc | Back to live view |
 | ↑ / ↓ | Change the open setting |
+| ⇧ + arrows | White balance fine-tune (while white balance is open) |
+| W | White balance from a gray card |
+| ⌘L | Lock settings |
 | G | Grid on/off |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |

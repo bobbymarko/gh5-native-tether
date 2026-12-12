@@ -9,6 +9,10 @@ final class ZoomCanvasView: NSView {
     private(set) var zoom: CGFloat = 1
     private var pan: CGPoint = .zero   // offset of the image center from the view center, in points
     var onZoomChange: ((CGFloat) -> Void)?
+    /// When set, a click picks a point in the image (0–1, top-left origin) instead of panning.
+    var onPick: ((CGPoint) -> Void)? {
+        didSet { window?.invalidateCursorRects(for: self) }
+    }
 
     var image: CGImage? {
         didSet {
@@ -105,21 +109,33 @@ final class ZoomCanvasView: NSView {
         }
     }
 
+    /// Converts a point in the view to a position in the image, 0–1 from the top left.
+    func imagePoint(_ p: CGPoint) -> CGPoint? {
+        let f = imageLayer.frame
+        guard f.width > 0, f.height > 0, f.contains(p) else { return nil }
+        return CGPoint(x: (p.x - f.minX) / f.width, y: (p.y - f.minY) / f.height)
+    }
+
     override func mouseDown(with event: NSEvent) {
+        if let onPick {
+            if let point = imagePoint(convert(event.locationInWindow, from: nil)) { onPick(point) }
+            return
+        }
         guard event.clickCount == 2 else { return }
         let p = convert(event.locationInWindow, from: nil)
         setZoom(zoom > 1 ? 1 : 3, anchor: p, animated: true)
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard zoom > 1 else { return }
+        guard zoom > 1, onPick == nil else { return }
         pan.x += event.deltaX
         pan.y += event.deltaY
         layoutImage(animated: false)
     }
 
     override func resetCursorRects() {
-        if zoom > 1 { addCursorRect(bounds, cursor: .openHand) }
+        if onPick != nil { addCursorRect(bounds, cursor: .crosshair) }
+        else if zoom > 1 { addCursorRect(bounds, cursor: .openHand) }
     }
 }
 
