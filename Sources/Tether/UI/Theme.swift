@@ -3,13 +3,9 @@ import SwiftUI
 enum Theme {
     static let image = Color.black
     static let chrome = Color(red: 0x1F / 255, green: 0x1E / 255, blue: 0x1D / 255)
-    static let chromeLine = Color.white.opacity(0.08)
     static let text = Color(red: 0xEC / 255, green: 0xE9 / 255, blue: 0xE2 / 255)
     static let textSecondary = Color(red: 0x9C / 255, green: 0x9A / 255, blue: 0x92 / 255)
-    static let accent = Color(red: 0xD9 / 255, green: 0x77 / 255, blue: 0x57 / 255)
-    static let live = Color(red: 1, green: 0x45 / 255, blue: 0x3A / 255)
-    static let ok = Color(red: 0x32 / 255, green: 0xD7 / 255, blue: 0x4B / 255)
-    static let busy = Color(red: 1, green: 0xD6 / 255, blue: 0x0A / 255)
+    static let accent = Color(red: 0x39 / 255, green: 0xFF / 255, blue: 0x14 / 255)   // neon green
 }
 
 extension View {

@@ -24,15 +24,34 @@ struct ContentView: View {
                     .opacity(model.flash ? 0.55 : 0)
                     .allowsHitTesting(false)
 
-                VStack(spacing: 8) {
-                    StatusPill()
-                    if let toast = model.toast {
-                        Toast(message: toast).transition(.move(edge: .top).combined(with: .opacity))
+                if let toast = model.toast {
+                    VStack {
+                        ErrorText(message: toast)
+                            .padding(.top, 22)
+                            .padding(.bottom, 36)
+                            .padding(.horizontal, 24)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                            )
+                        Spacer()
                     }
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                }
+
+                // A soft scrim keeps the controls and LUT name legible over bright subjects.
+                VStack {
+                    Spacer()
+                    LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 220)
+                }
+                .allowsHitTesting(false)
+
+                VStack {
                     Spacer()
                     ShootingControls()
                 }
-                .padding(.top, 14)
             }
             .clipped()
 

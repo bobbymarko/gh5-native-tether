@@ -52,6 +52,18 @@ final class AppModel: ObservableObject {
             self.loadReview()
         }
 
+        // When the camera goes away, don't leave a frozen frame on screen or in the strip.
+        camera.$state
+            .removeDuplicates()
+            .sink { [weak self] state in
+                guard let self, case .live = state else {
+                    self?.liveThumb = nil
+                    self?.liveCanvas.view?.image = nil
+                    return
+                }
+            }
+            .store(in: &bag)
+
         session.$selectedID
             .removeDuplicates()
             .sink { [weak self] _ in
@@ -67,6 +79,13 @@ final class AppModel: ObservableObject {
 
     func start() {
         luts.activate()
+        #if DEBUG
+        // Debug builds only: TETHER_DEBUG_LOAD=<folder> fills the strip with existing photos, for UI work without a camera.
+        if let path = ProcessInfo.processInfo.environment["TETHER_DEBUG_LOAD"] {
+            let files = (try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil)) ?? []
+            files.filter { !$0.lastPathComponent.hasPrefix(".") }.sorted { $0.path < $1.path }.forEach(session.downloaded)
+        }
+        #endif
         camera.start()
         installKeys()
     }

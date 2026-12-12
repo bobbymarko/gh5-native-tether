@@ -6,16 +6,22 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Principles
 
 1. **The picture is the interface.** Live view fills the window. Everything else floats over it or tucks under it.
-2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one muted accent used sparingly.
+2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one neon green accent used sparingly.
 3. **Neutral where color matters.** The image area is pure neutral black so it never tints your judgment of color. Warm tones live only in the chrome around it.
 4. **Familiar controls.** The shooting controls follow the latest iOS Camera app: a big white shutter centered at the bottom, small round glass buttons to either side, and a small mode label above the shutter.
 5. **Nothing to set up.** Plug in the camera and it connects. No mounting, no panels, no settings to redo on each launch.
+6. **No generic "AI-made" UI.** Avoid the visual habits that make an interface look auto-generated:
+   - No status dots, badge dots or colored indicator pips.
+   - No borders or outline rings as decoration; separate things with space, opacity and scale instead.
+   - No status readouts that the picture already makes obvious (frame rate, "connected"). If live view is moving, it's connected.
+   - No pills and chips for their own sake; text sits directly on the image or chrome when it's needed at all.
+   - Every element has to earn its place. When in doubt, leave it out.
 
 ## Layout
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│                  ( ● DC-GH5 · 30 fps )               │  status pill (glass, top center)
+│                                                      │
 │                                                      │
 │                                                      │
 │                    LIVE VIEW                         │  fills the area, aspect-fit, neutral black
@@ -23,7 +29,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 │                    V-LOG → 709                       │  mode label (current LUT)
 │          (◐) (#)      ◯      (2×) (▢)                │  glass icons · shutter · glass icons
 ├──────────────────────────────────────────────────────┤
-│ [■][■][■][■][■][■]                          [● LIVE] │  film strip
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  film strip (edge to edge, no borders)
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -38,21 +44,22 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Left of shutter:** LUT menu (filters icon), grid toggle.
 - **Right of shutter:** zoom (shows the current level: 1×, 2×, 4×), open session folder.
 - Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
-- **Mode label:** above the shutter, the current LUT name in small tracked capitals in the accent color ("V-LOG → 709"), or "NO LUT" in secondary text.
+- **Mode label:** above the shutter, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
+- A soft black gradient (clear to 60%, 220pt tall) sits behind the bottom controls so they stay legible over bright subjects. It's a scrim, not a panel: no edge, no border.
 
-### Status pill (top center)
-- Glass capsule with a 7pt dot and the camera name, plus the live frame rate.
-- Dot: green = connected, amber = connecting, gray = searching.
-- While reviewing a photo, it shows the file name and position instead ("P1000123.RW2 · 4 of 12").
-- Errors appear as a second, red-tinted pill under it for a few seconds.
+### Top of the window
+- Nothing. No status pill, camera name or frame rate: a moving picture already says the camera is connected.
+- When there's no camera, the empty state in the middle of the window says so.
+- Errors appear briefly at the top as plain text on a soft dark scrim, with no border, then fade.
 
 ### Film strip (bottom edge)
-- An 88pt band in the chrome color, with a hairline on top.
-- Thumbnails for this session's photos, oldest on the left, 4:3 at 72×54pt, 6pt corners, 6pt apart.
-- A photo that's still downloading shows as a dark tile with a small spinner.
-- **The last item is always LIVE:** a tile with a tiny moving live view, a red dot and the word LIVE. Clicking it returns to live view.
-- Clicking a photo shows it large in place of the live view. The selected tile gets a 2pt accent ring.
-- New photos slide in and the strip scrolls to keep LIVE in view.
+- An 88pt band in the chrome color, with no hairline or border.
+- Thumbnails for this session's photos, oldest on the left. They fill the tray's height edge to edge, 4:3, with only a 2pt gap between them and no corner frames, outlines or rings.
+- Inactive thumbnails sit at about 45% opacity. The active item is at 100%, which is the only selection indicator.
+- A photo that's still downloading shows as a dim tile with a small spinner.
+- **The last item is always live:** a tile showing the moving live view, with no dot or badge. Clicking it returns to live view; it's at full opacity while live view is showing.
+- Clicking a photo shows it large in place of the live view.
+- New photos slide in and the strip scrolls to keep the live tile in view.
 
 ### Review
 - The photo replaces the live view in the same frame, with the same zoom and pan as live view for checking focus.
@@ -65,15 +72,12 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 |---|---|---|
 | `image` | `#000000` | Live view and review background |
 | `chrome` | `#1F1E1D` | Film strip and window chrome |
-| `chromeLine` | `#FFFFFF` at 8% | Hairlines |
 | `text` | `#ECE9E2` | Primary text |
 | `textSecondary` | `#9C9A92` | Secondary text |
-| `accent` | `#D97757` | Selection ring, active LUT label |
-| `live` | `#FF453A` | LIVE dot |
-| `ok` / `busy` | `#32D74B` / `#FFD60A` | Status dot |
+| `accent` | `#39FF14` (neon green) | Active toggle icons (LUT, grid, zoom) |
 
 ## Type
-- SF Pro (system). Status pill 12pt medium. Mode label 11pt semibold, uppercase, 1.2pt tracking. Empty state 17pt semibold title over 13pt secondary.
+- SF Pro (system). Mode label 11pt semibold, uppercase, 1.2pt tracking. Empty state 17pt semibold title over 13pt secondary.
 
 ## Motion
 - Selection changes and new strip items: 0.25s ease-out (spring with no bounce).
@@ -101,3 +105,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`.
 - Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
 - Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.
+
+## To do
+
+See [TODO.md](TODO.md).

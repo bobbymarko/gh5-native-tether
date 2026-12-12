@@ -1,0 +1,70 @@
+# To do
+
+## Next: match the updated design
+
+The design was tightened to avoid generic "AI-made" UI (see principle 6 in [DESIGN.md](DESIGN.md)). Done:
+
+- [x] Remove the status pill at the top (camera name, frame rate, connection dot). Keep the empty state for "no camera".
+- [x] Show errors as plain text on a soft scrim, without the capsule.
+- [x] Mode label: drop the glass capsule behind the LUT name; text only.
+- [x] Film strip: no hairline on top, no tile borders, rings or rounded frames.
+- [x] Film strip: thumbnails fill the tray's height edge to edge with a 2pt gap.
+- [x] Film strip: inactive thumbnails at ~45% opacity; the active one at 100% is the only selection indicator.
+- [x] Live tile: remove the red dot and "LIVE" badge; it's the moving live image, full opacity when live view is showing.
+- [x] Remove the now-unused `live`, `ok`, `busy` and `chromeLine` colors.
+- [x] Accent changed from orange to neon green (`#39FF14`); the LUT name is off-white over a soft bottom scrim so it stays legible on bright subjects.
+- [x] Builds are signed with the Mac's Apple Development certificate (when there is one), so macOS remembers the camera access permission across rebuilds.
+
+## Test what hasn't been tested
+
+- [ ] Grid button.
+- [ ] Keyboard shortcuts: Space, ← / →, Esc, G, Z, ⌘O.
+- [ ] Photos taken with the camera's own shutter button arrive in the strip.
+- [ ] RAW + JPEG mode: both files saved, one tile per shot.
+- [ ] Importing a `.cube` LUT, and switching LUTs while reviewing a photo.
+- [ ] Unplugging and replugging the camera mid-session.
+
+## Studio features (product photography), in priority order
+
+Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), aperture (`0x02000040`), white balance (`0x02000050`, Kelvin `0x02000052`, fine-tune `0x02000053`/`0x02000054`), exposure compensation (`0x02000060`), AF area (`0x02000070`) and AF/AE lock (`0x03000021`–`0x03000025`) are documented in libgphoto2's `ptp.h`. The camera's own White Set (custom WB from a gray card) is not.
+
+1. **Exposure and white balance panel**
+   - [ ] Aperture, shutter speed, ISO and exposure compensation, read from and written to the camera.
+   - [ ] White balance: presets, exact Kelvin, and amber–blue / green–magenta fine-tune.
+   - [ ] Keep values in sync when they're changed on the camera body.
+   - [ ] Option to lock settings so the camera can't drift between shots in a series.
+   - [ ] Gray-card WB: click a gray card in live view, compute Kelvin and tint, and set them on the camera.
+2. **Focus control**
+   - [ ] Click in live view to move the AF area there and run one-shot AF.
+   - [ ] AF lock and AE lock toggles.
+   - [ ] Manual focus nudge, fine and coarse, on the arrow keys (focus drive `0x9416`, as used by S1H Native Tether).
+   - [ ] App-drawn focus peaking: color choice, on/off, and kept out of the LUT.
+3. **Focus stacking**
+   - [ ] Set near and far focus points and a step count; the app steps focus and shoots at each step.
+   - [ ] Save each stack to its own folder, ready for Helicon or Photoshop.
+4. **Consistency across a product line**
+   - [ ] Ghost overlay: the previous or a pinned reference shot, semi-transparent over live view.
+   - [ ] Crop guides (1:1, 4:5, 16:9) and margin guides.
+   - [ ] Custom PNG overlay template.
+5. **Exposure checks**
+   - [ ] Histogram for live view and review.
+   - [ ] Highlight and shadow clipping warnings.
+   - [ ] RGB readout under the cursor, to check that backdrops are neutral.
+6. **Naming and culling**
+   - [ ] Name shots by product or SKU with an auto counter (`mug-blue_001.RW2`), one folder per product.
+   - [ ] Star or reject shots in the strip, written to XMP sidecars for Lightroom and darktable.
+7. **Strobes**
+   - [ ] Strobe-friendly workflow: document the GH5's Constant Preview setting, and make "test shot, review, adjust" fast.
+8. **Handoff to an editor**
+   - [ ] Clean drop folder for Lightroom Classic Auto Import, and an "Open in darktable" action.
+9. **Client display**
+   - [ ] Show the latest shot full-screen on an external monitor.
+
+## Improvements
+
+- [ ] Full-resolution review for focus checking. The RAW's embedded preview is only 1920×1440, so zooming into a reviewed photo is soft. A full RAW decode doesn't have the V-Log look, so the V-Log LUT would make it look wrong: decide whether to show full-res without the LUT, or decode in a log-like way.
+- [ ] Start the camera's MF Assist magnification from the app (the command isn't documented; needs a safe way to find it).
+
+## Later
+
+- [ ] Wi-Fi connection to the camera, so shooting works without a cable. The GH5 has built-in Wi-Fi for remote control from Panasonic's phone apps; research how that protocol does live view and capture, and what frame rate and resolution it gets compared with USB.

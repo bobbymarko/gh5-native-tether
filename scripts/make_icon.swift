@@ -16,7 +16,7 @@ func render(_ px: Int) -> Data {
         sym.draw(in: r)
     }
     let dot = s * 0.07
-    NSColor(red: 0.851, green: 0.467, blue: 0.341, alpha: 1).setFill()
+    NSColor(red: 0.224, green: 1.0, blue: 0.078, alpha: 1).setFill()
     NSBezierPath(ovalIn: NSRect(x: rect.maxX - dot * 2.2, y: rect.maxY - dot * 2.2, width: dot, height: dot)).fill()
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!

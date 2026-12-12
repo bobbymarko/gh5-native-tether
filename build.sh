@@ -27,7 +27,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSCameraUsageDescription</key><string>Tether connects to your LUMIX camera over USB for live view and capture.</string>
 </dict></plist>
 PLIST
-codesign --force --deep -s - "$APP"
+# Sign with a stable identity so macOS remembers permissions (like camera/removable-volume access)
+# across rebuilds. Override with SIGN_IDENTITY=...; falls back to ad-hoc signing if none is found.
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development: [^"]*"' | tr -d '"')}"
+if [ -n "$IDENTITY" ]; then
+  codesign --force --deep -s "$IDENTITY" "$APP"
+  echo "Signed with a development identity"
+else
+  codesign --force --deep -s - "$APP"
+  echo "Signed ad hoc (macOS may ask for permissions again after each rebuild)"
+fi
 echo "Built $APP"
 if [ "$1" = "--install" ]; then
   rm -rf /Applications/Tether.app && cp -R "$APP" /Applications/ && echo "Installed /Applications/Tether.app"

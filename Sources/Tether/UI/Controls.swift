@@ -40,10 +40,9 @@ struct ModeLabel: View {
         Text((name ?? "No LUT").uppercased())
             .font(.system(size: 11, weight: .semibold))
             .tracking(1.2)
-            .foregroundStyle(name == nil ? Theme.textSecondary : Theme.accent)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .glass(in: Capsule())
+            .foregroundStyle(name == nil ? Theme.textSecondary : Theme.text)
+            .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
+            .shadow(color: .black.opacity(0.5), radius: 8)
             .animation(.smooth(duration: 0.25), value: name)
     }
 }
@@ -157,62 +156,16 @@ struct LUTMenu: View {
     }
 }
 
-/// Top-center status: camera and frame rate, or the photo being reviewed.
-struct StatusPill: View {
-    @EnvironmentObject var model: AppModel
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if let shot = model.session.selectedShot, let index = model.session.selectedIndex {
-                Text(shot.displayName)
-                    .foregroundStyle(Theme.text)
-                Text("\(index + 1) of \(model.session.shots.count)")
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                Circle().fill(dotColor).frame(width: 7, height: 7)
-                Text(title).foregroundStyle(Theme.text)
-                if model.camera.isLive {
-                    Text("\(model.camera.fps) fps")
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-        }
-        .font(.system(size: 12, weight: .medium))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .glass(in: Capsule())
-    }
-
-    private var title: String {
-        switch model.camera.state {
-        case .searching: return "No camera"
-        case .connecting(let name): return "Connecting to \(name)…"
-        case .live(let name): return name
-        }
-    }
-
-    private var dotColor: Color {
-        switch model.camera.state {
-        case .searching: return Theme.textSecondary
-        case .connecting: return Theme.busy
-        case .live: return Theme.ok
-        }
-    }
-}
-
-struct Toast: View {
+/// A brief error message: plain text, no capsule. The scrim behind it is drawn by ContentView.
+struct ErrorText: View {
     let message: String
 
     var body: some View {
         Text(message)
-            .font(.system(size: 12, weight: .medium))
+            .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Theme.live.opacity(0.22), in: Capsule())
-            .glass(in: Capsule())
-            .frame(maxWidth: 520)
+            .frame(maxWidth: 560)
+            .shadow(color: .black.opacity(0.6), radius: 4)
     }
 }
