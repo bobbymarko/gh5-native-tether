@@ -17,6 +17,8 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(showGrid, forKey: "showGrid") }
     }
     @Published private(set) var zoom: CGFloat = 1
+    /// The camera setting whose scrubber is open, if any.
+    @Published var activeSetting: SettingKind?
     @Published private(set) var liveThumb: CGImage?
     @Published private(set) var flash = false
     @Published private(set) var toast: String?
@@ -102,6 +104,16 @@ final class AppModel: ObservableObject {
         withAnimation(.easeOut(duration: 0.25)) { flash = false }
     }
 
+    /// Moves the open setting one step (↑ = up the list, ↓ = down).
+    func stepSetting(_ delta: Int) {
+        guard let kind = activeSetting, let state = camera.settings[kind], !state.options.isEmpty else { return }
+        let index = state.options.firstIndex(of: state.current)
+            ?? state.options.indices.min { abs(Int64(state.options[$0]) - Int64(state.current)) < abs(Int64(state.options[$1]) - Int64(state.current)) }
+            ?? 0
+        let next = min(max(index + delta, 0), state.options.count - 1)
+        camera.set(kind, to: state.options[next])
+    }
+
     func cycleZoom() {
         let next: CGFloat = zoom < 1.5 ? 2 : (zoom < 3 ? 4 : 1)
         activeCanvas.view?.setZoom(next, animated: true)
@@ -153,6 +165,9 @@ final class AppModel: ObservableObject {
             case 49: self.capture(); return nil                                   // space
             case 123: withAnimation(.smooth(duration: 0.25)) { self.session.step(-1) }; return nil
             case 124: withAnimation(.smooth(duration: 0.25)) { self.session.step(1) }; return nil
+            case 126 where self.activeSetting != nil: self.stepSetting(1); return nil            // up
+            case 125 where self.activeSetting != nil: self.stepSetting(-1); return nil           // down
+            case 53 where self.activeSetting != nil: self.activeSetting = nil; return nil         // esc closes the scrubber first
             case 53: withAnimation(.smooth(duration: 0.25)) { self.session.selectedID = nil }; return nil
             default: break
             }

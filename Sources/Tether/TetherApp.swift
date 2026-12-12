@@ -18,10 +18,13 @@ struct TetherApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandMenu("Camera") {
-                Button("Import LUT…") { model.luts.importLUT() }
-                    .keyboardShortcut("o")
+                Button("Take Photo") { model.capture() }
+                    .disabled(!model.camera.isLive)
                 Button("Show Photos in Finder") { model.session.revealFolder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
+            }
+            CommandMenu("LUT") {
+                LUTCommands(luts: model.luts)
             }
         }
     }
@@ -56,5 +59,31 @@ private final class OnceReply {
         guard !sent else { return }
         sent = true
         NSApp.reply(toApplicationShouldTerminate: true)
+    }
+}
+
+/// The LUT menu in the menu bar: ⌘0 for none, ⌘1–⌘9 for the LUTs in order, then import.
+struct LUTCommands: View {
+    @ObservedObject var luts: LUTStore
+
+    var body: some View {
+        Toggle("No LUT", isOn: binding(nil))
+            .keyboardShortcut("0")
+        ForEach(Array(luts.items.enumerated()), id: \.element.id) { index, item in
+            if index < 9 {
+                Toggle(item.name, isOn: binding(item.id))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+            } else {
+                Toggle(item.name, isOn: binding(item.id))
+            }
+        }
+        Divider()
+        Button("Import .cube LUT…") { luts.importLUT() }
+            .keyboardShortcut("o")
+        Button("Show LUT Folder") { luts.revealFolder() }
+    }
+
+    private func binding(_ id: String?) -> Binding<Bool> {
+        Binding(get: { luts.selectedID == id }, set: { if $0 { luts.select(id) } })
     }
 }

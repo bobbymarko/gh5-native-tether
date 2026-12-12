@@ -26,7 +26,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 │                                                      │
 │                    LIVE VIEW                         │  fills the area, aspect-fit, neutral black
 │                                                      │
-│                    V-LOG → 709                       │  mode label (current LUT)
+│        f/2.8  1/125  ISO 400  ±0  5500K  V-LOG → 709 │  settings row (click a value to adjust)
 │          (◐) (#)      ◯      (2×) (▢)                │  glass icons · shutter · glass icons
 ├──────────────────────────────────────────────────────┤
 │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  film strip (edge to edge, no borders)
@@ -44,7 +44,10 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Left of shutter:** LUT menu (filters icon), grid toggle.
 - **Right of shutter:** zoom (shows the current level: 1×, 2×, 4×), open session folder.
 - Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
-- **Mode label:** above the shutter, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
+- **Settings row:** above the shutter, the camera's aperture, shutter speed, ISO, exposure compensation and white balance as plain text (`f/2.8  1/125  ISO 400  ±0  5500K`), then the LUT name in secondary text. No labels, boxes or dividers. A value the camera's mode doesn't allow changing is shown in secondary text and can't be clicked.
+- **Scrubber:** clicking a value opens a horizontal strip of its options just above the row, current value centered in the accent color, edges fading out. Click an option, or use ↑/↓, to change it. Esc or clicking the value again closes it. White balance is one list: presets, then Kelvin from 2500K to 10000K in 100K steps.
+- Values are read from the camera every 2 seconds, so changes made on the camera body show up.
+- **Mode label:** at the end of the settings row, the current LUT name in small tracked capitals in off-white ("V-LOG → 709"), or "NO LUT" in secondary text. No capsule behind it; a soft shadow keeps it legible.
 - A soft black gradient (clear to 60%, 220pt tall) sits behind the bottom controls so they stay legible over bright subjects. It's a scrim, not a panel: no edge, no border.
 
 ### Top of the window
@@ -91,9 +94,11 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | Space | Take photo |
 | ← / → | Previous / next item in the strip |
 | Esc | Back to live view |
+| ↑ / ↓ | Change the open setting |
 | G | Grid on/off |
 | Z | Cycle zoom |
 | ⌘O | Import a .cube LUT |
+| ⌘0–⌘9 | Choose a LUT |
 
 ## States
 - **Searching:** centered aperture icon, "Connect your LUMIX", and a short hint (turn it on, plug in USB, quit LUMIX Tether).

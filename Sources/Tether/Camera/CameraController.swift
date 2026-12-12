@@ -44,6 +44,8 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var state: State = .searching
     @Published private(set) var fps: Int = 0
     @Published private(set) var liveSize: CGSize = .zero
+    /// Exposure and white balance as the camera currently reports them.
+    @Published private(set) var settings: [SettingKind: SettingState] = [:]
 
     /// A live view JPEG, delivered on the main thread.
     var onFrame: ((Data) -> Void)?
@@ -57,6 +59,10 @@ final class CameraController: NSObject, ObservableObject {
     private var camera: ICCameraDevice?
     private var queue = PTPQueue()
     private var liveTask: Task<Void, Never>?
+    private var settingsTask: Task<Void, Never>?
+    /// Settings being changed right now; polling doesn't overwrite them until the change lands.
+    private var settingsInFlight = Set<SettingKind>()
+    private var whiteBalancePreset: UInt32?
     private var framesThisSecond = 0
     private var fpsTimer: Timer?
 
@@ -123,6 +129,7 @@ final class CameraController: NSObject, ObservableObject {
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
                 Task { await self.loadKnownHandles() }
+                self.startSettingsPolling()
                 var misses = 0
                 while !Task.isCancelled {
                     let reply = try await self.send(PTPOp.panasonicLiveViewImage)
@@ -163,6 +170,69 @@ final class CameraController: NSObject, ObservableObject {
         guard let camera else { return }
         _ = try? await send(PTPOp.panasonicLiveView, [0x0d00_0011])
         _ = try? await camera.requestCloseSession()
+    }
+
+    // MARK: Settings
+
+    /// Reads settings now, then every 2 seconds so changes made on the camera body show up.
+    private func startSettingsPolling() {
+        settingsTask?.cancel()
+        settingsTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                await self?.refreshSettings()
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+        }
+    }
+
+    func refreshSettings() async {
+        for kind in SettingKind.allCases where !settingsInFlight.contains(kind) {
+            guard let reply = try? await send(PTPOp.panasonicListProperty, [kind.listCode, 0, 0]), reply.ok,
+                  let parsed = PanasonicProperty.list(reply.data, valueSize: kind.valueSize) else { continue }
+            var current = parsed.current
+            if kind == .whiteBalance {
+                whiteBalancePreset = current
+                if WhiteBalance.temperatureSlots.contains(current),
+                   let k = try? await send(PTPOp.panasonicGetProperty, [WhiteBalance.kelvinCode]),
+                   k.ok, let kelvin = PanasonicProperty.value(k.data) {
+                    current = (kelvin & 0xFFFF) | WhiteBalance.kelvinFlag
+                }
+            }
+            guard !settingsInFlight.contains(kind) else { continue }
+            let state = SettingState(current: current, options: SettingFormat.options(kind, raw: parsed.options))
+            if settings[kind] != state { settings[kind] = state }
+        }
+    }
+
+    func set(_ kind: SettingKind, to value: UInt32) {
+        guard camera != nil, settings[kind]?.current != value else { return }
+        settings[kind]?.current = value
+        settingsInFlight.insert(kind)
+        Task { @MainActor in
+            do {
+                if kind == .whiteBalance, value & WhiteBalance.kelvinFlag != 0 {
+                    // Kelvin lives in a "color temperature" white balance slot; switch to one first if needed.
+                    if !WhiteBalance.temperatureSlots.contains(self.whiteBalancePreset ?? 0) {
+                        try await self.setProperty(kind.setCode, WhiteBalance.temperatureSlot, size: 2, label: "white balance")
+                    }
+                    try await self.setProperty(WhiteBalance.kelvinCode, value & 0xFFFF, size: 2, label: "color temperature")
+                } else {
+                    try await self.setProperty(kind.setCode, value, size: kind.valueSize, label: kind.title.lowercased())
+                }
+            } catch {
+                self.onError?(error.localizedDescription)
+            }
+            self.settingsInFlight.remove(kind)
+            await self.refreshSettings()
+        }
+    }
+
+    private func setProperty(_ code: UInt32, _ value: UInt32, size: Int, label: String) async throws {
+        let payload = PanasonicProperty.setPayload(code: code, value: value, size: size)
+        let reply = try await send(PTPOp.panasonicSetProperty, [code], data: payload)
+        guard reply.ok else {
+            throw CameraError.camera(String(format: "The camera didn't accept that %@ (0x%04X). The mode dial may not allow it.", label, reply.code))
+        }
     }
 
     // MARK: Capture
@@ -306,6 +376,10 @@ final class CameraController: NSObject, ObservableObject {
         guard device == camera else { return }
         liveTask?.cancel()
         liveTask = nil
+        settingsTask?.cancel()
+        settingsTask = nil
+        settings = [:]
+        whiteBalancePreset = nil
         camera = nil
         knownHandles = nil
         finished.removeAll()

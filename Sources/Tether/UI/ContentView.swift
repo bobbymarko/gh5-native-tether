@@ -5,6 +5,11 @@ struct ContentView: View {
 
     private var reviewing: Bool { model.session.selectedID != nil }
 
+    private var gridAspect: CGFloat {
+        let size = model.camera.liveSize
+        return size.width > 0 && size.height > 0 ? size.width / size.height : 4.0 / 3.0
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -16,7 +21,12 @@ struct ContentView: View {
                     .opacity(reviewing ? 1 : 0)
                     .allowsHitTesting(reviewing)
 
-                if model.showGrid { GridOverlay().allowsHitTesting(false) }
+                if model.showGrid {
+                    // Thirds of the picture itself, not of the window (which has black bars beside it).
+                    GridOverlay()
+                        .aspectRatio(gridAspect, contentMode: .fit)
+                        .allowsHitTesting(false)
+                }
 
                 if !model.camera.isLive && !reviewing { EmptyState() }
 
@@ -44,7 +54,7 @@ struct ContentView: View {
                 VStack {
                     Spacer()
                     LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 220)
+                        .frame(height: 260)
                 }
                 .allowsHitTesting(false)
 

@@ -17,11 +17,11 @@ The design was tightened to avoid generic "AI-made" UI (see principle 6 in [DESI
 
 ## Test what hasn't been tested
 
-- [ ] Grid button.
-- [ ] Keyboard shortcuts: Space, ← / →, Esc, G, Z, ⌘O.
+- [x] Grid button. (Fixed: the grid now covers only the picture, not the black bars beside it.)
+- [x] Keyboard shortcuts: Space, ← / →, Esc, G, Z, ⌘O.
 - [ ] Photos taken with the camera's own shutter button arrive in the strip.
 - [ ] RAW + JPEG mode: both files saved, one tile per shot.
-- [ ] Importing a `.cube` LUT, and switching LUTs while reviewing a photo.
+- [x] Importing a `.cube` LUT, and switching LUTs while reviewing a photo. (Added a LUT menu in the menu bar with ⌘0–⌘9.)
 - [ ] Unplugging and replugging the camera mid-session.
 
 ## Studio features (product photography), in priority order
@@ -29,9 +29,10 @@ The design was tightened to avoid generic "AI-made" UI (see principle 6 in [DESI
 Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), aperture (`0x02000040`), white balance (`0x02000050`, Kelvin `0x02000052`, fine-tune `0x02000053`/`0x02000054`), exposure compensation (`0x02000060`), AF area (`0x02000070`) and AF/AE lock (`0x03000021`–`0x03000025`) are documented in libgphoto2's `ptp.h`. The camera's own White Set (custom WB from a gray card) is not.
 
 1. **Exposure and white balance panel**
-   - [ ] Aperture, shutter speed, ISO and exposure compensation, read from and written to the camera.
-   - [ ] White balance: presets, exact Kelvin, and amber–blue / green–magenta fine-tune.
-   - [ ] Keep values in sync when they're changed on the camera body.
+   - [x] Aperture, shutter speed, ISO and exposure compensation, read from and written to the camera.
+   - [x] White balance: presets and exact Kelvin.
+   - [ ] White balance fine-tune (amber–blue `0x02000053`, green–magenta `0x02000054`).
+   - [x] Keep values in sync when they're changed on the camera body (polled every 2 seconds).
    - [ ] Option to lock settings so the camera can't drift between shots in a series.
    - [ ] Gray-card WB: click a gray card in live view, compute Kelvin and tint, and set them on the camera.
 2. **Focus control**

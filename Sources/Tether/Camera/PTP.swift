@@ -15,6 +15,9 @@ enum PTPOp {
     static let getObject: UInt16 = 0x1009
     static let getPartialObject: UInt16 = 0x101B
 
+    static let panasonicListProperty: UInt16 = 0x9108      // property, 0, 0 → description and allowed values
+    static let panasonicGetProperty: UInt16 = 0x9402       // property → current value
+    static let panasonicSetProperty: UInt16 = 0x9403       // property; data: property, size, value
     static let panasonicInitiateCapture: UInt16 = 0x9404   // param 0x03000011
     static let panasonicLiveView: UInt16 = 0x9412          // 0x0d000010 start, 0x0d000011 stop
     static let panasonicGetLiveViewParams: UInt16 = 0x9414 // 0x0d800012 list, 0x0d800011 current

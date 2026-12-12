@@ -5,8 +5,12 @@ struct ShootingControls: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        VStack(spacing: 14) {
-            ModeLabel(name: model.luts.selectedName)
+        VStack(spacing: 12) {
+            if let kind = model.activeSetting, let state = model.camera.settings[kind] {
+                SettingScrubber(kind: kind, state: state)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            SettingsRow()
 
             HStack(spacing: 0) {
                 HStack(spacing: 14) {
@@ -30,6 +34,72 @@ struct ShootingControls: View {
             }
         }
         .padding(.bottom, 22)
+        .animation(.smooth(duration: 0.2), value: model.activeSetting)
+    }
+}
+
+/// Camera values in plain text above the shutter: f/2.8  1/125  ISO 400  ±0  5500K, then the LUT name.
+/// Click a value to adjust it.
+struct SettingsRow: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(SettingKind.allCases) { kind in
+                if let state = model.camera.settings[kind] {
+                    let active = model.activeSetting == kind
+                    Button {
+                        model.activeSetting = active ? nil : kind
+                    } label: {
+                        Text(SettingFormat.label(kind, state.current))
+                            .foregroundStyle(active ? Theme.accent : (state.isAdjustable ? Theme.text : Theme.textSecondary))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!state.isAdjustable)
+                    .help(state.isAdjustable ? "\(kind.title) (click, then ↑/↓)" : "\(kind.title) can't be changed in the camera's current mode")
+                }
+            }
+            ModeLabel(name: model.luts.selectedName)
+        }
+        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+        .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
+        .shadow(color: .black.opacity(0.5), radius: 8)
+    }
+}
+
+/// A horizontal strip of a setting's values, current one centered in the accent color.
+struct SettingScrubber: View {
+    @EnvironmentObject var model: AppModel
+    let kind: SettingKind
+    let state: SettingState
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 20) {
+                    ForEach(state.options, id: \.self) { value in
+                        Text(SettingFormat.label(kind, value))
+                            .font(.system(size: 13, weight: value == state.current ? .semibold : .medium).monospacedDigit())
+                            .foregroundStyle(value == state.current ? Theme.accent : Theme.text.opacity(0.75))
+                            .id(value)
+                            .contentShape(Rectangle())
+                            .onTapGesture { model.camera.set(kind, to: value) }
+                    }
+                }
+                .padding(.horizontal, 280)
+                .padding(.vertical, 6)
+            }
+            .onAppear { proxy.scrollTo(state.current, anchor: .center) }
+            .onChange(of: state.current) {
+                withAnimation(.smooth(duration: 0.2)) { proxy.scrollTo(state.current, anchor: .center) }
+            }
+        }
+        .frame(width: 560)
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+                                     .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
+        .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
     }
 }
 
@@ -40,10 +110,8 @@ struct ModeLabel: View {
         Text((name ?? "No LUT").uppercased())
             .font(.system(size: 11, weight: .semibold))
             .tracking(1.2)
-            .foregroundStyle(name == nil ? Theme.textSecondary : Theme.text)
-            .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
-            .shadow(color: .black.opacity(0.5), radius: 8)
-            .animation(.smooth(duration: 0.25), value: name)
+            .foregroundStyle(Theme.textSecondary)
+            .help("LUT (⌘0–⌘9)")
     }
 }
 
