@@ -96,6 +96,10 @@ struct OverlaysMenu: View {
 
     var body: some View {
         Menu {
+            Toggle("Histogram (H)", isOn: $model.showHistogram)
+            Toggle("Clipping Warnings (C)", isOn: $model.showClipping)
+            Toggle("RGB Readout (I)", isOn: $model.showReadout)
+            Divider()
             Toggle("Grid (G)", isOn: $model.showGrid)
             Divider()
             Toggle("Ghost of \(model.pinnedShotID == nil ? "Latest Shot" : "Pinned Shot") (O)", isOn: $model.showGhost)
@@ -122,7 +126,7 @@ struct OverlaysMenu: View {
         } label: {
             Image(systemName: "square.on.square.dashed")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(model.anyOverlay ? Theme.accent : Theme.text)
+                .foregroundStyle(model.anyOverlay || model.showHistogram || model.showClipping || model.showReadout ? Theme.accent : Theme.text)
                 .frame(width: 40, height: 40)
                 .contentShape(Circle())
         }
@@ -132,5 +136,55 @@ struct OverlaysMenu: View {
         .fixedSize()
         .glass(in: Circle(), interactive: true)
         .help("Overlays: grid, ghost, crop guides, template")
+    }
+}
+
+/// Red, green and blue histograms drawn on top of each other; where they overlap they add up to white.
+struct HistogramView: View {
+    let histogram: Histogram
+
+    var body: some View {
+        Canvas { ctx, size in
+            ctx.blendMode = .plusLighter
+            // Scale to a high percentile rather than the peak, so one spike (a white backdrop) doesn't flatten the rest.
+            let all = (histogram.red + histogram.green + histogram.blue).sorted()
+            let top = max(all[Int(Double(all.count - 1) * 0.97)], 1e-6)
+            for (values, color) in [(histogram.red, Color(red: 1, green: 0.25, blue: 0.25)),
+                                    (histogram.green, Color(red: 0.25, green: 1, blue: 0.3)),
+                                    (histogram.blue, Color(red: 0.3, green: 0.5, blue: 1))] {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                let step = size.width / CGFloat(values.count - 1)
+                for (i, v) in values.enumerated() {
+                    let h = min(CGFloat(v / top), 1) * size.height
+                    path.addLine(to: CGPoint(x: CGFloat(i) * step, y: size.height - h))
+                }
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.closeSubpath()
+                ctx.fill(path, with: .color(color.opacity(0.75)))
+            }
+        }
+        .frame(width: 176, height: 64)
+        .padding(10)
+        .glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .allowsHitTesting(false)
+    }
+}
+
+/// "R 182  G 180  B 185" beside the pointer.
+struct ReadoutLabel: View {
+    let rgb: (Int, Int, Int)
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("R \(rgb.0)")
+            Text("G \(rgb.1)")
+            Text("B \(rgb.2)")
+        }
+        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+        .foregroundStyle(Theme.text)
+        .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
+        .fixedSize()
+        .allowsHitTesting(false)
     }
 }

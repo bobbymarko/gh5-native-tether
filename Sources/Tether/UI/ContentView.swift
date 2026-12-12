@@ -32,6 +32,19 @@ struct ContentView: View {
                         .allowsHitTesting(false)
                 }
 
+                if model.showHistogram, let histogram = model.histogram, model.camera.isLive || reviewing {
+                    VStack {
+                        HStack { Spacer(); HistogramView(histogram: histogram) }
+                        Spacer()
+                    }
+                    .padding(16)
+                }
+
+                if let readout = model.readout {
+                    ReadoutLabel(rgb: readout.rgb)
+                        .position(x: readout.at.x + 60, y: readout.at.y + 22)
+                }
+
                 if !model.camera.isLive && !reviewing { EmptyState() }
 
                 Color.black
@@ -68,6 +81,12 @@ struct ContentView: View {
                 }
             }
             .clipped()
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location): model.hover(at: location)
+                case .ended: model.hover(at: nil)
+                }
+            }
 
             FilmStrip()
         }

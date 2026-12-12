@@ -60,6 +60,10 @@ struct TetherApp: App {
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }
             CommandMenu("Overlays") {
+                Toggle("Histogram", isOn: Binding(get: { model.showHistogram }, set: { model.showHistogram = $0 }))
+                Toggle("Clipping Warnings", isOn: Binding(get: { model.showClipping }, set: { model.showClipping = $0 }))
+                Toggle("RGB Readout", isOn: Binding(get: { model.showReadout }, set: { model.showReadout = $0 }))
+                Divider()
                 Toggle("Grid", isOn: Binding(get: { model.showGrid }, set: { model.showGrid = $0 }))
                 Divider()
                 Toggle("Ghost", isOn: Binding(get: { model.showGhost }, set: { model.showGhost = $0 }))

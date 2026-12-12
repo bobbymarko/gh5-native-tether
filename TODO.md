@@ -48,9 +48,9 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
    - [x] Crop guides (1:1, 4:5, 2:3, 3:2, 16:9) dim outside the crop; 5% or 10% dashed margin guides inside it.
    - [x] Custom PNG overlay template, fitted over the picture.
 5. **Exposure checks**
-   - [ ] Histogram for live view and review.
-   - [ ] Highlight and shadow clipping warnings.
-   - [ ] RGB readout under the cursor, to check that backdrops are neutral.
+   - [x] Histogram for live view and review (H): red, green and blue, of the graded picture.
+   - [x] Clipping warnings (C): any channel at 250+ turns red, every channel at 5 or less turns blue. Measured after the LUT, so a log-to-709 LUT's highlight roll-off counts.
+   - [x] RGB readout beside the pointer (I): a 5×5 average of the graded picture, without peaking or clipping marks.
 6. **Naming and culling**
    - [ ] Name shots by product or SKU with an auto counter (`mug-blue_001.RW2`), one folder per product.
    - [ ] Star or reject shots in the strip, written to XMP sidecars for Lightroom and darktable.

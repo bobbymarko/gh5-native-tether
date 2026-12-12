@@ -26,6 +26,25 @@ final class AppModel: ObservableObject {
     @Published private(set) var balancing = false
     /// Focusing from a click, or nudging focus.
     @Published private(set) var focusing = false
+    // Exposure checks
+    @Published var showHistogram = UserDefaults.standard.bool(forKey: "showHistogram") {
+        didSet { UserDefaults.standard.set(showHistogram, forKey: "showHistogram"); renderer.setHistogram(showHistogram); refreshReview() }
+    }
+    @Published var showClipping = UserDefaults.standard.bool(forKey: "showClipping") {
+        didSet { UserDefaults.standard.set(showClipping, forKey: "showClipping"); renderer.setClipping(showClipping); refreshReview() }
+    }
+    @Published var showReadout = UserDefaults.standard.bool(forKey: "showReadout") {
+        didSet { UserDefaults.standard.set(showReadout, forKey: "showReadout"); if !showReadout { readout = nil } }
+    }
+    @Published private(set) var liveHistogram: Histogram?
+    @Published private(set) var reviewHistogram: Histogram?
+    /// The color under the pointer, and where to draw it (in the picture area's coordinates).
+    @Published private(set) var readout: (rgb: (Int, Int, Int), at: CGPoint)?
+    private var hoverPoint: CGPoint?
+    private var reviewImageBase: CGImage?
+
+    var histogram: Histogram? { session.selectedID == nil ? liveHistogram : reviewHistogram }
+
     // Overlays
     @Published var showGhost = false { didSet { updateGhost() } }
     @Published var ghostOpacity = UserDefaults.standard.object(forKey: "ghostOpacity") as? Double ?? 0.4 {
@@ -74,8 +93,10 @@ final class AppModel: ObservableObject {
         camera.onFrame = { [weak self] jpeg in
             guard let self else { return }
             self.latestJPEG = jpeg
-            self.renderer.renderLive(jpeg) { image in
+            self.renderer.renderLive(jpeg) { image, histogram in
                 self.liveCanvas.view?.image = image
+                if let histogram, self.frameCount % 2 == 0 { self.liveHistogram = histogram }
+                if self.frameCount % 5 == 0, self.session.selectedID == nil { self.updateReadout() }
                 self.frameCount += 1
                 if self.frameCount % 6 == 0 { self.liveThumb = image }
             }
@@ -97,6 +118,8 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in DispatchQueue.main.async { self?.updateGhost() } }
             .store(in: &bag)
         applyPeaking()
+        renderer.setHistogram(showHistogram)
+        renderer.setClipping(showClipping)
 
         luts.onError = { [weak self] in self?.show($0) }
         luts.onChange = { [weak self] cube in
@@ -405,14 +428,53 @@ final class AppModel: ObservableObject {
         }
         let renderer = self.renderer
         DispatchQueue.global(qos: .userInitiated).async {
-            let image = StillLoader.image(at: file, maxPixel: 4096).map { renderer.grade($0) }
+            let base = StillLoader.image(at: file, maxPixel: 4096)
+            let result = base.map { renderer.review($0) }
             DispatchQueue.main.async {
                 guard token == self.reviewToken else { return }
-                self.reviewCanvas.view?.image = image
+                self.reviewImageBase = base
+                self.reviewCanvas.view?.image = result?.0
+                self.reviewHistogram = result?.1
                 self.reviewCanvas.view?.setZoom(1, animated: false)
                 self.zoom = 1
             }
         }
+    }
+
+    /// Re-renders the photo under review after a change to the clipping marks or histogram, keeping the zoom.
+    private func refreshReview() {
+        guard session.selectedID != nil, let base = reviewImageBase else { return }
+        reviewToken += 1
+        let token = reviewToken
+        let renderer = self.renderer
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (image, histogram) = renderer.review(base)
+            DispatchQueue.main.async {
+                guard token == self.reviewToken else { return }
+                self.reviewCanvas.view?.image = image
+                self.reviewHistogram = histogram
+            }
+        }
+    }
+
+    // MARK: RGB readout
+
+    /// The pointer moved over the picture area (nil when it left).
+    func hover(at location: CGPoint?) {
+        guard showReadout else { return }
+        if let location { hoverPoint = location } else { hoverPoint = nil; readout = nil; return }
+        updateReadout()
+    }
+
+    private func updateReadout() {
+        guard showReadout, let location = hoverPoint else { return }
+        let reviewing = session.selectedID != nil
+        let canvas = reviewing ? reviewCanvas.view : liveCanvas.view
+        // Read the graded picture without the peaking and clipping marks, which would color the reading.
+        let source: CIImage? = reviewing ? reviewImageBase.map { CIImage(cgImage: $0) } : latestJPEG.flatMap { CIImage(data: $0) }
+        guard let canvas, let point = canvas.imagePoint(location), let source,
+              let rgb = renderer.sample(source, at: point) else { readout = nil; return }
+        readout = (rgb, location)
     }
 
     // MARK: Keyboard
@@ -444,6 +506,9 @@ final class AppModel: ObservableObject {
             case "w": self.startGrayCard(); return nil
             case "p": self.peaking.toggle(); return nil
             case "o": self.showGhost.toggle(); return nil
+            case "h": self.showHistogram.toggle(); return nil
+            case "c": self.showClipping.toggle(); return nil
+            case "i": self.showReadout.toggle(); return nil
             case "r": self.togglePin(); return nil
             case "e": self.toggleExposureLock(); return nil
             case "f": self.toggleFocusLock(); return nil
