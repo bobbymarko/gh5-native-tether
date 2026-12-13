@@ -63,6 +63,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 
 ## Improvements
 
+- [x] Sidebar buttons at the top left and top right (⌥⌘S, ⌥⌘F) hide the control column and the film strip, so the picture can fill the window. The eyedropper pointer is now also set from a cursor-update tracking area and the hover handler, since SwiftUI reset it to the arrow.
 - [x] Control column from first principles: every control shows its own state and opens on click. Camera values as text with the lock and a battery icon beside them; tools as 36pt circles (icon, or a short name like `AE-L`), green when on, with the current choice beside the LUT, overlays and product circles. Grouped camera, focus, view, session. The gray card moved into the white balance panel, and picking shows an eyedropper pointer.
 - [x] The film strip tile appears the moment the shutter is pressed (the camera only announces the file a few seconds later), with flowing goo while it waits and a materialize effect when the thumbnail arrives. Drawn with SwiftUI Canvas (blur plus alpha threshold), since the Metal compiler isn't installed with Xcode 26 by default.
 - [x] Laptop layout: the controls stack in a column at the left edge (values at the top, tools two across, shutter at the very bottom) and the film strip runs down the right edge, so the 4:3 picture uses the full height and nothing covers its bottom. The value scrubber opens vertically over the picture's left edge.

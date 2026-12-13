@@ -17,6 +17,13 @@ struct TetherApp: App {
         .defaultSize(width: 1320, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .toolbar) {
+                Button(model.showControls ? "Hide Controls" : "Show Controls") { model.showControls.toggle() }
+                    .keyboardShortcut("s", modifiers: [.command, .option])
+                Button(model.showStrip ? "Hide Film Strip" : "Show Film Strip") { model.showStrip.toggle() }
+                    .keyboardShortcut("f", modifiers: [.command, .option])
+                Divider()
+            }
             CommandGroup(before: .windowList) {
                 Toggle("Client Display", isOn: Binding(
                     get: { model.client.isOpen },

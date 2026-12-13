@@ -34,7 +34,10 @@ final class ZoomCanvasView: NSView {
 
     /// When set, a click picks a point in the image (0–1, top-left origin) instead of panning.
     var onPick: ((CGPoint) -> Void)? {
-        didSet { window?.invalidateCursorRects(for: self) }
+        didSet {
+            window?.invalidateCursorRects(for: self)
+            if onPick == nil, oldValue != nil { NSCursor.arrow.set() }
+        }
     }
 
     var image: CGImage? {
@@ -50,6 +53,9 @@ final class ZoomCanvasView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        // Cursor rects alone lose to SwiftUI's own pointer handling, so also set the pointer as it moves.
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self))
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
         layer?.masksToBounds = true
@@ -231,6 +237,15 @@ final class ZoomCanvasView: NSView {
         // The symbol's tip is its bottom-left corner; hot spots are measured from the top left.
         return NSCursor(image: image, hotSpot: NSPoint(x: origin.x + 1, y: size - origin.y - 1))
     }()
+
+    override func cursorUpdate(with event: NSEvent) {
+        if onPick != nil { Self.eyedropper.set() } else { super.cursorUpdate(with: event) }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        if onPick != nil { Self.eyedropper.set() }
+        super.mouseMoved(with: event)
+    }
 
     override func resetCursorRects() {
         if onPick != nil { addCursorRect(bounds, cursor: Self.eyedropper) }

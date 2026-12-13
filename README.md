@@ -58,6 +58,7 @@ Quit LUMIX Tether and other camera apps before opening Tether; only one app can 
 | Key | Action |
 |---|---|
 | Space | Take photo |
+| ⌥⌘S / ⌥⌘F | Hide or show the controls / the film strip |
 | ← / → | Previous / next photo |
 | Esc | Back to live view |
 | G | Grid |

@@ -14,7 +14,9 @@ struct ContentView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ControlRail()
+            if model.showControls {
+                ControlRail().transition(.move(edge: .leading))
+            }
             ZStack {
                 Theme.image
 
@@ -109,7 +111,26 @@ struct ContentView: View {
             .animation(.smooth(duration: 0.2), value: model.activeSetting)
             .animation(.smooth(duration: 0.2), value: model.showStackPanel)
 
-            FilmStrip()
+            if model.showStrip {
+                FilmStrip().transition(.move(edge: .trailing))
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: model.showControls)
+        .animation(.smooth(duration: 0.25), value: model.showStrip)
+        // Sidebar buttons, like a Mac app's: beside the window buttons, and at the top right.
+        .overlay(alignment: .topLeading) {
+            SidebarButton(symbol: "sidebar.left", help: model.showControls ? "Hide controls (⌥⌘S)" : "Show controls (⌥⌘S)") {
+                model.showControls.toggle()
+            }
+            .padding(.leading, 78)
+            .padding(.top, 5)
+        }
+        .overlay(alignment: .topTrailing) {
+            SidebarButton(symbol: "sidebar.right", help: model.showStrip ? "Hide film strip (⌥⌘F)" : "Show film strip (⌥⌘F)") {
+                model.showStrip.toggle()
+            }
+            .padding(.trailing, 10)
+            .padding(.top, 5)
         }
         .coordinateSpace(name: Layout.space)
         .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }
@@ -157,5 +178,29 @@ struct EmptyState: View {
     private var title: String {
         if case .connecting(let name) = model.camera.state { return "Connecting to \(name)…" }
         return "Connect your LUMIX"
+    }
+}
+
+/// A plain icon button in the window's top corners, like the sidebar buttons in a Mac app's toolbar.
+struct SidebarButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(hovering ? Theme.text : Theme.textSecondary)
+                .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
+                .frame(width: 28, height: 24)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(hovering ? 0.08 : 0)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
+        .accessibilityLabel(help)
     }
 }

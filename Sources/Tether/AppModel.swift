@@ -74,6 +74,14 @@ final class AppModel: ObservableObject {
 
     /// The focus stack panel is open.
     @Published var showStackPanel = false
+
+    /// The control column at the left and the film strip at the right can each be hidden, like an app's sidebars.
+    @Published var showControls = UserDefaults.standard.object(forKey: "showControls") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showControls, forKey: "showControls") }
+    }
+    @Published var showStrip = UserDefaults.standard.object(forKey: "showStrip") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showStrip, forKey: "showStrip") }
+    }
     private var downloadWaiter: CheckedContinuation<Void, Never>?
     @Published var peaking = UserDefaults.standard.bool(forKey: "peaking") {
         didSet { UserDefaults.standard.set(peaking, forKey: "peaking"); applyPeaking() }
@@ -539,6 +547,8 @@ final class AppModel: ObservableObject {
 
     /// The pointer moved over the picture area (nil when it left).
     func hover(at location: CGPoint?) {
+        // SwiftUI resets the pointer as it moves over the picture's layers, so set the eyedropper here too.
+        if pickingGrayCard, location != nil { ZoomCanvasView.eyedropper.set() }
         guard showReadout else { return }
         // Not over the stack panel at the bottom or a scrubber at the left.
         let overPanel = { (p: CGPoint, h: CGFloat) in (self.showStackPanel && p.y > h - 80) || (self.activeSetting != nil && p.x < 130) }

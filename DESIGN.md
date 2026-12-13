@@ -74,7 +74,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Text over the picture (scrubber, readout, messages) uses one tight drop shadow (black 60%, 1 pt blur, 0.5 pt down), like iOS Camera; no soft glow.
 
 ### Top of the window
-- Nothing. No status pill, camera name or frame rate: a moving picture already says the camera is connected.
+- Two sidebar buttons, like a Mac app's: `sidebar.left` beside the window's close, minimize and zoom buttons hides and shows the control column (⌥⌘S); `sidebar.right` at the top right does the same for the film strip (⌥⌘F). Plain secondary-grey icons, brighter with a faint rounded backing on hover, with the tight text shadow so they read over the picture when a side is hidden. Hidden sides stay hidden across launches.
+- Nothing else. No status pill, camera name or frame rate: a moving picture already says the camera is connected.
 - When there's no camera, the empty state in the middle of the window says so.
 - Errors appear briefly at the top as plain text on a soft dark scrim, with no border, then fade.
 
@@ -121,6 +122,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | ↑ / ↓ | Change the open setting |
 | ⇧ + arrows | White balance fine-tune (while white balance is open) |
 | W | White balance from a gray card |
+| ⌥⌘S / ⌥⌘F | Hide or show the controls / the film strip |
 | Click | Focus there |
 | [ / ] | Focus nearer / farther (⇧ for bigger steps, MF only) |
 | E / F | AE lock / AF lock |

@@ -34,6 +34,7 @@ struct FilmStrip: View {
             }
         }
         .defaultScrollAnchor(.bottom)
+        .padding(.top, Layout.titleBarInset)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
         .background(Theme.chrome)
