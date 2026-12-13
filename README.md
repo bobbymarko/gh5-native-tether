@@ -40,7 +40,7 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 
 ## Requirements
 
-- macOS 14 or later (Liquid Glass controls on macOS 26)
+- macOS 14 or later (Liquid Glass panels on macOS 26)
 - Xcode or the Xcode command line tools (Swift 5.10+)
 - A Panasonic GH5 over USB, with **USB Mode** set to **PC (Tether)**. Other LUMIX models that use the same PTP commands may work but are untested.
 

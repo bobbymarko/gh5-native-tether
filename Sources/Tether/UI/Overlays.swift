@@ -96,10 +96,6 @@ struct OverlaysMenu: View {
 
     var body: some View {
         Menu {
-            Toggle("Histogram (H)", isOn: $model.showHistogram)
-            Toggle("Clipping Warnings (C)", isOn: $model.showClipping)
-            Toggle("RGB Readout (I)", isOn: $model.showReadout)
-            Divider()
             Toggle("Grid (G)", isOn: $model.showGrid)
             Divider()
             Toggle("Ghost of \(model.pinnedShotID == nil ? "Latest Shot" : "Pinned Shot") (O)", isOn: $model.showGhost)
@@ -124,18 +120,30 @@ struct OverlaysMenu: View {
                 .disabled(!model.hasTemplate)
             Button("Choose Template PNG…") { model.chooseTemplate() }
         } label: {
-            Image(systemName: "square.on.square.dashed")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(model.anyOverlay || model.showHistogram || model.showClipping || model.showReadout ? Theme.accent : Theme.text)
-                .frame(width: 40, height: 40)
-                .contentShape(Circle())
+            HStack(spacing: 10) {
+                RailCircle(symbol: "square.on.square.dashed", active: model.anyOverlay)
+                Text(summary.isEmpty ? "Overlays" : summary)
+                    .foregroundStyle(summary.isEmpty ? Theme.textSecondary : Theme.text)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize()
-        .glass(in: Circle(), interactive: true)
         .help("Overlays: grid, ghost, crop guides, template")
+    }
+
+    /// The overlays that are on, by name: "Grid · 1:1".
+    private var summary: String {
+        var names: [String] = []
+        if model.showGrid { names.append("Grid") }
+        if model.cropRatio != .none { names.append(model.cropRatio.title) }
+        if model.marginGuide > 0 { names.append("\(model.marginGuide)%") }
+        if model.showGhost { names.append("Ghost") }
+        if model.showTemplate { names.append("Template") }
+        return names.joined(separator: " · ")
     }
 }
 

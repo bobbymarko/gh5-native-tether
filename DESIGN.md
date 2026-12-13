@@ -20,23 +20,23 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Layout
 
 ```
-┌──────────┬─────────────────────────────────────────┬───────┐
-│ ● ● ●    │                                         │▓▓▓▓▓▓▓│
-│ f/2.8    │                                         │▓▓▓▓▓▓▓│
-│ 1/125    │                                         │▓▓▓▓▓▓▓│
-│ ISO 400  │                                         │▓▓▓▓▓▓▓│
-│ ±0       │               LIVE VIEW                 │▓▓▓▓▓▓▓│  aspect-fit, neutral black
-│ 5500K    │                                         │▓▓▓▓▓▓▓│
-│ MF       │                                         │▓▓▓▓▓▓▓│
-│ V-LOG→709│                                         │▓▓▓▓▓▓▓│
-│          │                                         │▓▓▓▓▓▓▓│
-│ (◐) (#)  │                                         │▓▓▓▓▓▓▓│
-│ (⌖) (🔒) │                                         │▓▓▓▓▓▓▓│  tools, two across
-│ (✎) (≣)  │                                         │▓▓▓▓▓▓▓│
-│ (1×)(▢)  │                                         │▓▓▓▓▓▓▓│
-│    ◯     │                                         │▓LIVE▓▓│  shutter at the very bottom
-└──────────┴─────────────────────────────────────────┴───────┘
-  controls                                            film strip
+┌──────────────┬────────────────────────────────────┬───────┐
+│ ● ● ●        │                                    │▓▓▓▓▓▓▓│
+│ f/2.8    (🔒)│                                    │▓▓▓▓▓▓▓│  camera values · lock
+│ 1/125    ▭   │                                    │▓▓▓▓▓▓▓│  battery
+│ ISO 400      │                                    │▓▓▓▓▓▓▓│
+│ ±0           │             LIVE VIEW              │▓▓▓▓▓▓▓│  aspect-fit, neutral black
+│ 5500K        │                                    │▓▓▓▓▓▓▓│
+│ (MF)(AE)(AF) │                                    │▓▓▓▓▓▓▓│  focus
+│ (⌖) (≣)      │                                    │▓▓▓▓▓▓▓│
+│ (◐) V-LOG→709│                                    │▓▓▓▓▓▓▓│  view
+│ (⧉) Grid     │                                    │▓▓▓▓▓▓▓│
+│ (▮)(⚠)(RGB)  │                                    │▓▓▓▓▓▓▓│
+│              │                                    │▓▓▓▓▓▓▓│
+│ (▢) MUG-BLUE │                                    │▓▓▓▓▓▓▓│  session
+│      ◯       │                                    │▓LIVE▓▓│  shutter at the very bottom
+└──────────────┴────────────────────────────────────┴───────┘
+   controls                                          film strip
 ```
 
 ### Live view
@@ -46,26 +46,31 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Optional rule-of-thirds grid: hairlines at 25% white.
 
 ### Control column (left of the picture)
-- A 136pt column in the chrome color at the left edge of the window. It starts below the window's close, minimize and zoom buttons. Text in it sits on the chrome, so it needs no shadow.
-- **Settings list** at the top: the camera's aperture, shutter speed, ISO, exposure compensation and white balance, one per line in plain text (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is shown in secondary text and can't be clicked. Under it, in secondary text: `Locked` while settings are locked, the focus mode (`MF`, `AF-S`…), `AE-L` / `AF-L` in the accent color while on, and the battery in red when low. Then the LUT name and the product name.
-- **Tools**, two across, above the shutter: LUT and Overlays; Peaking and Lock; Gray card and Focus stack; Zoom and Folder. Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
+- A 180pt column in the chrome color at the left edge of the window. It starts below the window's close, minimize and zoom buttons. Text in it sits on the chrome, so it needs no shadow.
+- **One rule:** every control shows its own state, and clicking it is how you change it. Camera values are plain text. Tools are 36pt circles (white at 7% on the chrome): an SF Symbol where there's a clear one, otherwise a short name in 10pt semibold (`MF`, `AE-L`, `AF-L`, `RGB`). A circle's icon or name turns accent green while it's on. Where a tool has more than on and off, its current choice sits beside the circle in text, and clicking either opens it. Nothing is shown twice.
+- Groups, top to bottom, separated by space alone:
+  - **Camera** (what the photo will be): aperture, shutter, ISO, exposure compensation and white balance, one per line (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is in secondary text and can't be clicked. Beside them, the lock circle and under it a battery icon that fills to the level and turns red below 20%.
+  - **Focus:** `MF` (the focus mode; a disabled circle, since the camera's lever sets it), `AE-L`, `AF-L`; then peaking and focus stack.
+  - **View** (changes only what's on screen, never the file): LUT circle with the LUT name beside it in tracked capitals; overlays circle with the overlays that are on (`Grid · 1:1`, or `Overlays` in secondary text when none); then histogram, clipping (warning triangle) and `RGB` readout.
+  - **Session:** a folder circle with the product name (`MUG-BLUE`, or `NO PRODUCT`): it opens Name Photos by Product… and Show Photos in Finder.
 - **Shutter**, at the very bottom: 66pt white disc inside a 78pt white ring with a 4pt gap. It shrinks slightly while pressed. A brief dark flash over the image confirms the shot. It's dimmed and disabled when no camera is connected.
-- **Scrubber:** clicking a value opens a vertical list of its options over the picture's left edge, the current value in the accent color level with the value in the settings list, top and bottom fading out. Click an option, or use ↑/↓, to change it. Esc or clicking the value again closes it. White balance is one list: presets, then Kelvin from 2500K to 10000K in 100K steps.
-- The current value stays level with the settings list while it changes, so nearby values are a short move away.
-- **White balance fine-tune:** while the white balance scrubber is open, a small square pad sits beside it: green at the top, magenta at the bottom, blue left, amber right, like the camera's. Drag on it or use ⇧ + arrows; double-click resets. A non-zero fine-tune shows after the white balance in the list (`Daylight A2 G1`).
-- **Lock (⌘L):** while locked, the values can't be opened, `Locked` shows under them, and any change made on the camera body is put back with a short message.
-- **Gray card (W):** the eyedropper button. Click it, then click a gray card in live view; the cursor is a crosshair while picking and Esc cancels.
-- **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode shows under the values in the control column.
-- **Exposure checks:** a histogram in a small glass panel at the top right (red, green and blue drawn additively, so where they overlap it's white); clipping warnings painted over the picture (blown highlights red, crushed shadows blue); and an RGB readout beside the pointer, `R 222  G 211  B 214`, in semibold monospaced digits with the tight text shadow. All three are measured on the graded picture. They're in the Overlays menu, on H, C and I.
-- **Battery:** nothing while it's fine. At 20% or less `Battery 20%` appears under the values in red, and a message warns at 20% and again at 10%.
-- **Product name:** when photos are named by product, the name shows under the LUT name in tracked capitals (`MUG-BLUE`), in primary text; click it to change it.
+- Zoom isn't in the column: it lives on the picture (pinch, double-click, Z).
+- **Scrubber:** clicking a value opens a vertical list of its options over the picture's left edge, the current value in the accent color level with the value in the column, top and bottom fading out, on a soft dark fade from the left edge so it reads over bright subjects. Click an option, or use ↑/↓, to change it. Esc or clicking the value again closes it. White balance is one list: presets, then Kelvin from 2500K to 10000K in 100K steps.
+- The current value stays level with the column while it changes, so nearby values are a short move away.
+- **White balance panel:** beside the white balance list, `From gray card` with an eyedropper, and under it the fine-tune pad: green at the top, magenta at the bottom, blue left, amber right, like the camera's. Drag on the pad or use ⇧ + arrows; double-click resets. A non-zero fine-tune shows after the white balance (`Daylight A2 G1`).
+- **Lock (⌘L):** while locked, the values can't be opened, and any change made on the camera body is put back with a short message.
+- **Gray card (W):** `From gray card` in the white balance panel. Click it, then click a gray card in live view; the pointer is an eyedropper (white with a dark outline, the tip as its hot spot) while picking, and Esc cancels.
+- **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode is the `MF` circle in the control column.
+- **Exposure checks:** a histogram in a small glass panel at the top right (red, green and blue drawn additively, so where they overlap it's white); clipping warnings painted over the picture (blown highlights red, crushed shadows blue); and an RGB readout beside the pointer, `R 222  G 211  B 214`, in semibold monospaced digits with the tight text shadow. All three are measured on the graded picture. They're circles in the control column's view group and in the menu bar's Overlays menu, on H, C and I.
+- **Battery:** an icon beside the camera values that fills to the level, red below 20%. A message warns at 20% and again at 10%.
+- **Product name:** the name shows beside the folder circle in tracked capitals (`MUG-BLUE`), in primary text; click it to change it.
 - **Ratings in the strip:** stars in the accent color at the bottom left of a tile; a rejected tile is darkened with an × in the middle. Tiles touch, with no gaps.
 - **Client display:** a second window with nothing but the picture, fitted on black: live view, or the photo being reviewed. No controls, peaking, clipping marks or overlays. On a second display it fills the screen with no title bar; with one display it's a plain window you can drag or make full screen. Esc closes it.
-- **Overlays button** (top right of the tools, `square.on.square.dashed`; accent when any overlay is on): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
-- **Focus stack:** the stack button beside the eyedropper opens a one-line glass capsule at the bottom of the picture: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
-- **Peaking (P):** the scope button. Peaking is drawn on top after the LUT.
+- **Overlays** (`square.on.square.dashed`, accent when any overlay is on, the ones that are on named beside it): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
+- **Focus stack:** the stack circle opens a one-line glass capsule at the bottom of the picture: `Set near  Set far  − 10 shots +  48 steps, every 5  Shoot stack`. Marks turn to `Near ✓` / `Far ✓` in the accent color. While shooting it reads `Shot 3 of 10  Stop`.
+- **Peaking (P):** the scope circle. Peaking is drawn on top after the LUT.
 - Values are read from the camera every 2 seconds, so changes made on the camera body show up.
-- **Mode label:** under the values, the current LUT name in small tracked capitals in secondary text ("V-LOG → 709", or "NO LUT"). No capsule behind it.
+- **LUT name:** beside the LUT circle, in small tracked capitals ("V-LOG → 709" in primary text, or "NO LUT" in secondary). No capsule behind it.
 - Text over the picture (scrubber, readout, messages) uses one tight drop shadow (black 60%, 1 pt blur, 0.5 pt down), like iOS Camera; no soft glow.
 
 ### Top of the window
@@ -96,7 +101,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | `chrome` | `#1F1E1D` | Film strip and window chrome |
 | `text` | `#ECE9E2` | Primary text |
 | `textSecondary` | `#9C9A92` | Secondary text |
-| `accent` | `#39FF14` (neon green) | Active toggle icons (LUT, grid, zoom) |
+| `accent` | `#39FF14` (neon green) | Circles and values that are on or open, current choices in lists |
 
 ## Type
 - SF Pro (system). Mode label 11pt semibold, uppercase, 1.2pt tracking. Empty state 17pt semibold title over 13pt secondary.

@@ -74,10 +74,19 @@ struct ContentView: View {
                     HStack(alignment: .top, spacing: 8) {
                         SettingScrubber(kind: kind, state: state, anchorY: anchors[kind])
                         if kind == .whiteBalance {
-                            FineTunePad()
-                                .offset(y: max(12, (anchors[kind] ?? 0) - FineTunePad.size / 2))
+                            VStack(alignment: .leading, spacing: 12) {
+                                GrayCardButton()
+                                FineTunePad()
+                            }
+                            .offset(y: max(12, (anchors[kind] ?? 0) - FineTunePad.size / 2))
                         }
                         Spacer(minLength: 0)
+                    }
+                    // A soft dark fade from the left edge keeps the values legible over bright subjects.
+                    .background(alignment: .leading) {
+                        LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: kind == .whiteBalance ? 360 : 220)
+                            .allowsHitTesting(false)
                     }
                     .transition(.opacity.combined(with: .move(edge: .leading)))
                 }

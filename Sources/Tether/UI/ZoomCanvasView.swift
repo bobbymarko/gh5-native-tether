@@ -204,8 +204,36 @@ final class ZoomCanvasView: NSView {
         layoutImage(animated: false)
     }
 
+    /// An eyedropper pointer for picking a gray card: the SF Symbol in white with a dark outline, the tip as hot spot.
+    static let eyedropper: NSCursor = {
+        let size: CGFloat = 26
+        let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+        guard let symbol = NSImage(systemSymbolName: "eyedropper", accessibilityDescription: nil)?.withSymbolConfiguration(config)
+        else { return .crosshair }
+        func tinted(_ color: NSColor) -> NSImage {
+            let image = NSImage(size: symbol.size)
+            image.lockFocus()
+            symbol.draw(in: NSRect(origin: .zero, size: symbol.size))
+            color.set()
+            NSRect(origin: .zero, size: symbol.size).fill(using: .sourceAtop)
+            image.unlockFocus()
+            return image
+        }
+        let outline = tinted(.black), fill = tinted(.white)
+        let image = NSImage(size: NSSize(width: size, height: size))
+        image.lockFocus()
+        let origin = NSPoint(x: 2, y: 2)
+        for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)] {
+            outline.draw(at: NSPoint(x: origin.x + CGFloat(dx), y: origin.y + CGFloat(dy)), from: .zero, operation: .sourceOver, fraction: 0.8)
+        }
+        fill.draw(at: origin, from: .zero, operation: .sourceOver, fraction: 1)
+        image.unlockFocus()
+        // The symbol's tip is its bottom-left corner; hot spots are measured from the top left.
+        return NSCursor(image: image, hotSpot: NSPoint(x: origin.x + 1, y: size - origin.y - 1))
+    }()
+
     override func resetCursorRects() {
-        if onPick != nil { addCursorRect(bounds, cursor: .crosshair) }
+        if onPick != nil { addCursorRect(bounds, cursor: Self.eyedropper) }
         else if zoom > 1 { addCursorRect(bounds, cursor: .openHand) }
     }
 }

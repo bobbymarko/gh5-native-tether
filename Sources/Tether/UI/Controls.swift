@@ -1,49 +1,166 @@
 import SwiftUI
 
-/// The column of controls left of the picture: camera values at the top, tools in a grid, the shutter at the bottom.
+/// The column of controls left of the picture. Every control shows its own state: camera values as text, tools as
+/// small circles (an icon, or a short name where there's no good icon) that turn accent green when on, with the
+/// current choice beside the circle where a tool has more than on and off. Grouped top to bottom: camera, focus,
+/// view, session, then the shutter.
 struct ControlRail: View {
     @EnvironmentObject var model: AppModel
-    static let width: CGFloat = 136
+    static let width: CGFloat = 180
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsList()
-            Spacer(minLength: 24)
-            LazyVGrid(columns: [GridItem(.fixed(40), spacing: 16), GridItem(.fixed(40))], alignment: .leading, spacing: 14) {
-                LUTMenu()
-                OverlaysMenu()
-                IconButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") {
-                    model.peaking.toggle()
-                }
-                IconButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
-                           help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
-                    model.toggleLock()
-                }
-                .disabled(!model.camera.isLive)
-                IconButton(symbol: "eyedropper", active: model.pickingGrayCard || model.balancing,
-                           help: "White balance from a gray card (W)") {
-                    model.startGrayCard()
-                }
-                .disabled(!model.camera.isLive)
-                IconButton(symbol: "square.stack.3d.down.forward", active: model.showStackPanel || model.stack.isRunning,
-                           help: "Focus stacking") {
-                    model.showStackPanel.toggle()
-                }
-                ZoomButton(zoom: model.zoom) { model.cycleZoom() }
-                IconButton(symbol: "folder", help: "Show photos in Finder") {
-                    model.session.revealFolder()
+            // Camera: what the photo will be.
+            HStack(alignment: .top) {
+                SettingsList()
+                Spacer(minLength: 8)
+                VStack(spacing: 14) {
+                    RailButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
+                               help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
+                        model.toggleLock()
+                    }
+                    .disabled(!model.camera.isLive)
+                    if let level = model.camera.batteryLevel { BatteryIcon(level: level) }
                 }
             }
+
+            Spacer().frame(height: 22)
+
+            // Focus.
+            HStack(spacing: 14) {
+                RailButton(text: model.camera.focusMode.flatMap(Focus.modeName) ?? "MF",
+                           help: "Focus mode: set with the camera's focus lever") {}
+                    .disabled(true)
+                RailButton(text: "AE-L", active: model.camera.exposureLocked, help: "Exposure lock (E)") { model.toggleExposureLock() }
+                    .disabled(!model.camera.isLive)
+                RailButton(text: "AF-L", active: model.camera.focusLocked, help: "Focus lock (F)") { model.toggleFocusLock() }
+                    .disabled(!model.camera.isLive)
+            }
+            HStack(spacing: 14) {
+                RailButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") { model.peaking.toggle() }
+                RailButton(symbol: "square.stack.3d.down.forward", active: model.showStackPanel || model.stack.isRunning,
+                           help: "Focus stacking") { model.showStackPanel.toggle() }
+            }
+            .padding(.top, 12)
+
+            Spacer().frame(height: 22)
+
+            // View: changes only what's on screen, never the file.
+            LUTMenu()
+            OverlaysMenu().padding(.top, 12)
+            HStack(spacing: 14) {
+                RailButton(symbol: "chart.bar.fill", active: model.showHistogram, help: "Histogram (H)") { model.showHistogram.toggle() }
+                RailButton(symbol: "exclamationmark.triangle", active: model.showClipping, help: "Clipping warnings (C)") {
+                    model.showClipping.toggle()
+                }
+                RailButton(text: "RGB", active: model.showReadout, help: "RGB readout under the pointer (I)") { model.showReadout.toggle() }
+            }
+            .padding(.top, 12)
+
+            Spacer(minLength: 24)
+
+            // Session.
+            ProductMenu()
             ShutterButton(enabled: model.camera.isLive) { model.capture() }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 28)
+                .padding(.top, 24)
         }
+        .font(.system(size: 13, weight: .semibold).monospacedDigit())
         .padding(.top, Layout.titleBarInset)
-        .padding(.horizontal, 20)
+        .padding(.leading, 24)
+        .padding(.trailing, 20)
         .padding(.bottom, 24)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
         .background(Theme.chrome)
+    }
+}
+
+/// The rail's round button face: a 36pt circle with an SF Symbol or a short name.
+struct RailCircle: View {
+    var symbol: String?
+    var text: String?
+    var active = false
+
+    var body: some View {
+        Group {
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: 14, weight: .medium))
+            } else {
+                Text(text ?? "").font(.system(size: 10, weight: .semibold)).tracking(0.2)
+            }
+        }
+        .foregroundStyle(active ? Theme.accent : Theme.text)
+        .frame(width: 36, height: 36)
+        .background(Circle().fill(Color.white.opacity(0.07)))
+        .contentShape(Circle())
+    }
+}
+
+struct RailButton: View {
+    var symbol: String?
+    var text: String?
+    var active = false
+    var help = ""
+    let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) { RailCircle(symbol: symbol, text: text, active: active) }
+            .buttonStyle(.plain)
+            .opacity(enabled ? 1 : 0.35)
+            .help(help)
+            .accessibilityLabel(help)
+    }
+}
+
+/// Battery level as an icon that fills to the level, red below 20%.
+struct BatteryIcon: View {
+    let level: Int
+
+    var body: some View {
+        let low = level < 20
+        HStack(spacing: 1.5) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2.5).strokeBorder(lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 1)
+                    .frame(width: max(1.5, 17 * CGFloat(min(max(level, 0), 100)) / 100), height: 7)
+                    .padding(.leading, 2.5)
+            }
+            .frame(width: 22, height: 12)
+            RoundedRectangle(cornerRadius: 0.75).frame(width: 1.5, height: 4)
+        }
+        .foregroundStyle(low ? Color(red: 1, green: 0.35, blue: 0.3) : Theme.text)
+        .frame(width: 36)
+        .help("Camera battery \(level)%")
+        .accessibilityLabel("Camera battery \(level)%")
+    }
+}
+
+/// The product photos are named after, with the session folder: rename, or show the photos in Finder.
+struct ProductMenu: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Menu {
+            Button("Name Photos by Product…") { model.naming.ask() }
+            Button("Show Photos in Finder") { model.session.revealFolder() }
+        } label: {
+            HStack(spacing: 10) {
+                RailCircle(symbol: "folder")
+                Text(model.naming.slug.isEmpty ? "NO PRODUCT" : model.naming.slug.uppercased())
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(model.naming.slug.isEmpty ? Theme.textSecondary : Theme.text)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .help("Product name and photo folder (⌘N to rename)")
     }
 }
 
@@ -110,8 +227,7 @@ struct SettingAnchorKey: PreferenceKey {
     }
 }
 
-/// Camera values in plain text, one per line: f/2.8, 1/125, ISO 400, ±0, 5500K, then status and the LUT name.
-/// Click a value to adjust it.
+/// Camera values in plain text, one per line: f/2.8, 1/125, ISO 400, ±0, 5500K. Click a value to adjust it.
 struct SettingsList: View {
     @EnvironmentObject var model: AppModel
 
@@ -140,47 +256,8 @@ struct SettingsList: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                if locked {
-                    Label("Locked", systemImage: "lock.fill")
-                        .foregroundStyle(Theme.textSecondary)
-                        .help("Settings are locked (⌘L)")
-                }
-                if let mode = model.camera.focusMode, let name = Focus.modeName(mode) {
-                    Text(name)
-                        .foregroundStyle(Theme.textSecondary)
-                        .help(mode == Focus.manual
-                              ? "Manual focus: click the picture to focus there. [ and ] move focus, ⇧ for bigger steps."
-                              : "Autofocus: click the picture to run AF at the camera's AF area.")
-                }
-                if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
-                if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
-                if let battery = model.camera.batteryLevel, battery <= 20 {
-                    Text("Battery \(battery)%")
-                        .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.3))
-                        .help("Camera battery is low")
-                }
-            }
-            .padding(.top, 8)
-
-            VStack(alignment: .leading, spacing: 6) {
-                ModeLabel(name: model.luts.selectedName)
-                if !model.naming.slug.isEmpty {
-                    Button { model.naming.ask() } label: {
-                        Text(model.naming.slug.uppercased())
-                            .font(.system(size: 11, weight: .semibold))
-                            .tracking(1.2)
-                            .foregroundStyle(Theme.text)
-                            .lineLimit(2)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Photos are named after this product (⌘N to change)")
-                }
-            }
-            .padding(.top, 8)
         }
         .font(.system(size: 13, weight: .semibold).monospacedDigit())
-        .labelStyle(.titleOnly)
     }
 
     private func label(_ kind: SettingKind, _ state: SettingState) -> String {
@@ -285,6 +362,24 @@ struct FineTunePad: View {
     }
 }
 
+/// Sets white balance from a gray card in the picture. Lives with the white balance values it changes.
+struct GrayCardButton: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Button { model.startGrayCard() } label: {
+            Label("From gray card", systemImage: "eyedropper")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(model.pickingGrayCard || model.balancing ? Theme.accent : Theme.text)
+                .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.camera.isLive)
+        .help("White balance from a gray card (W): click this, then click the card in the picture")
+    }
+}
+
 struct ModeLabel: View {
     let name: String?
 
@@ -292,8 +387,8 @@ struct ModeLabel: View {
         Text((name ?? "No LUT").uppercased())
             .font(.system(size: 11, weight: .semibold))
             .tracking(1.2)
-            .foregroundStyle(Theme.textSecondary)
-            .help("LUT (⌘0–⌘9)")
+            .foregroundStyle(name == nil ? Theme.textSecondary : Theme.text)
+            .lineLimit(1)
     }
 }
 
@@ -328,49 +423,6 @@ private struct ShutterStyle: ButtonStyle {
     }
 }
 
-struct IconButton: View {
-    let symbol: String
-    var active = false
-    var help: String = ""
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(active ? Theme.accent : Theme.text)
-                .frame(width: 40, height: 40)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .glass(in: Circle(), interactive: true)
-        .help(help)
-    }
-}
-
-struct ZoomButton: View {
-    let zoom: CGFloat
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                .foregroundStyle(zoom > 1.01 ? Theme.accent : Theme.text)
-                .frame(width: 40, height: 40)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .glass(in: Circle(), interactive: true)
-        .help("Zoom to check focus (Z). Pinch, ⌥-scroll or double-click the image too.")
-    }
-
-    private var label: String {
-        let rounded = (zoom * 10).rounded() / 10
-        return rounded == rounded.rounded() ? "\(Int(rounded))×" : String(format: "%.1f×", rounded)
-    }
-}
-
 struct LUTMenu: View {
     @EnvironmentObject var model: AppModel
 
@@ -391,18 +443,16 @@ struct LUTMenu: View {
             Button("Import .cube LUT…") { model.luts.importLUT() }
             Button("Show LUT Folder") { model.luts.revealFolder() }
         } label: {
-            Image(systemName: "camera.filters")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(model.luts.selectedID == nil ? Theme.text : Theme.accent)
-                .frame(width: 40, height: 40)
-                .contentShape(Circle())
+            HStack(spacing: 10) {
+                RailCircle(symbol: "camera.filters", active: model.luts.selectedID != nil)
+                ModeLabel(name: model.luts.selectedName)
+            }
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize()
-        .glass(in: Circle(), interactive: true)
-        .help("LUT")
+        .help("LUT (⌘0–⌘9)")
     }
 }
 
