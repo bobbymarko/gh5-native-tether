@@ -14,7 +14,6 @@ struct ContentView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            FilmStrip()
             ControlRail()
             ZStack {
                 Theme.image
@@ -100,6 +99,8 @@ struct ContentView: View {
             }
             .animation(.smooth(duration: 0.2), value: model.activeSetting)
             .animation(.smooth(duration: 0.2), value: model.showStackPanel)
+
+            FilmStrip()
         }
         .coordinateSpace(name: Layout.space)
         .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }

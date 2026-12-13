@@ -5,10 +5,10 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 
 ## Principles
 
-1. **The picture is the interface.** Live view fills everything right of two narrow columns. Nothing sits on top of it but the camera's own picture and what you turn on.
+1. **The picture is the interface.** Live view fills everything between the control column and the film strip. Nothing sits on top of it but the camera's own picture and what you turn on.
 2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one neon green accent used sparingly.
 3. **Neutral where color matters.** The image area is pure neutral black so it never tints your judgment of color. Warm tones live only in the chrome around it.
-4. **Made for a laptop.** A laptop screen is wider than a 4:3 camera picture, so the controls take the spare width at the left instead of covering the bottom of the picture. The shutter keeps the iOS Camera look: a big white button, at the bottom of the control column.
+4. **Made for a laptop.** A laptop screen is wider than a 4:3 camera picture, so the controls and the film strip take the spare width at the sides instead of covering the bottom of the picture. The shutter keeps the iOS Camera look: a big white button, at the bottom of the control column.
 5. **Nothing to set up.** Plug in the camera and it connects. No mounting, no panels, no settings to redo on each launch.
 6. **No generic "AI-made" UI.** Avoid the visual habits that make an interface look auto-generated:
    - No status dots, badge dots or colored indicator pips.
@@ -20,34 +20,33 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Layout
 
 ```
-┌───────┬──────────┬─────────────────────────────────────────┐
-│ ● ● ● │          │                                         │
-│▓▓▓▓▓▓▓│ f/2.8    │                                         │
-│▓▓▓▓▓▓▓│ 1/125    │                                         │
-│▓▓▓▓▓▓▓│ ISO 400  │                                         │
-│▓▓▓▓▓▓▓│ ±0       │               LIVE VIEW                 │  aspect-fit, neutral black
-│▓▓▓▓▓▓▓│ 5500K    │                                         │
-│▓▓▓▓▓▓▓│ MF       │                                         │
-│▓▓▓▓▓▓▓│ V-LOG→709│                                         │
-│▓▓▓▓▓▓▓│          │                                         │
-│▓▓▓▓▓▓▓│ (◐) (#)  │                                         │
-│▓▓▓▓▓▓▓│ (⌖) (🔒) │                                         │  tools, two across
-│▓▓▓▓▓▓▓│ (✎) (≣)  │                                         │
-│▓▓▓▓▓▓▓│ (1×)(▢)  │                                         │
-│▓LIVE▓▓│    ◯     │                                         │  shutter at the very bottom
-└───────┴──────────┴─────────────────────────────────────────┘
- film     controls
- strip
+┌──────────┬─────────────────────────────────────────┬───────┐
+│ ● ● ●    │                                         │▓▓▓▓▓▓▓│
+│ f/2.8    │                                         │▓▓▓▓▓▓▓│
+│ 1/125    │                                         │▓▓▓▓▓▓▓│
+│ ISO 400  │                                         │▓▓▓▓▓▓▓│
+│ ±0       │               LIVE VIEW                 │▓▓▓▓▓▓▓│  aspect-fit, neutral black
+│ 5500K    │                                         │▓▓▓▓▓▓▓│
+│ MF       │                                         │▓▓▓▓▓▓▓│
+│ V-LOG→709│                                         │▓▓▓▓▓▓▓│
+│          │                                         │▓▓▓▓▓▓▓│
+│ (◐) (#)  │                                         │▓▓▓▓▓▓▓│
+│ (⌖) (🔒) │                                         │▓▓▓▓▓▓▓│  tools, two across
+│ (✎) (≣)  │                                         │▓▓▓▓▓▓▓│
+│ (1×)(▢)  │                                         │▓▓▓▓▓▓▓│
+│    ◯     │                                         │▓LIVE▓▓│  shutter at the very bottom
+└──────────┴─────────────────────────────────────────┴───────┘
+  controls                                            film strip
 ```
 
 ### Live view
-- Fills everything right of the control column, aspect-fit on neutral black (`#000`). At a laptop's usual window shape the 4:3 picture fills nearly the whole height.
+- Fills everything between the control column and the film strip, aspect-fit on neutral black (`#000`). At a laptop's usual window shape the 4:3 picture fills nearly the whole height.
 - **Focus check:** pinch or scroll to zoom up to 8×, drag to pan, double-click to punch in at a point (double-click again to return to fit). The **2×** button cycles 1× → 2× → 4×.
 - The camera's own MF Assist magnification, zebras and focus peaking come through as part of the picture. Click-to-focus turns MF Assist off while it searches and puts it back after, so the magnifier doesn't cover the point being measured. Zebras can't be turned off over USB, so a click on a striped spot shows a message instead ("The camera's zebra stripes cover that spot…") and leaves focus alone.
 - Optional rule-of-thirds grid: hairlines at 25% white.
 
 ### Control column (left of the picture)
-- A 136pt column in the chrome color, beside the film strip, with no divider. It starts below the window's close, minimize and zoom buttons. Text in it sits on the chrome, so it needs no shadow.
+- A 136pt column in the chrome color at the left edge of the window. It starts below the window's close, minimize and zoom buttons. Text in it sits on the chrome, so it needs no shadow.
 - **Settings list** at the top: the camera's aperture, shutter speed, ISO, exposure compensation and white balance, one per line in plain text (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is shown in secondary text and can't be clicked. Under it, in secondary text: `Locked` while settings are locked, the focus mode (`MF`, `AF-S`…), `AE-L` / `AF-L` in the accent color while on, and the battery in red when low. Then the LUT name and the product name.
 - **Tools**, two across, above the shutter: LUT and Overlays; Peaking and Lock; Gray card and Focus stack; Zoom and Folder. Icon buttons are 40pt circles in Liquid Glass (macOS 26), falling back to a thin material on older macOS.
 - **Shutter**, at the very bottom: 66pt white disc inside a 78pt white ring with a 4pt gap. It shrinks slightly while pressed. A brief dark flash over the image confirms the shot. It's dimmed and disabled when no camera is connected.
@@ -74,8 +73,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - When there's no camera, the empty state in the middle of the window says so.
 - Errors appear briefly at the top as plain text on a soft dark scrim, with no border, then fade.
 
-### Film strip (left edge)
-- A 112pt column in the chrome color at the far left of the window, with no hairline or border. It starts below the window's buttons.
+### Film strip (right edge)
+- A 112pt column in the chrome color at the right edge of the window, with no hairline or border.
 - Thumbnails for this session's photos, oldest at the top. They fill the column's width edge to edge, 4:3, touching with no gap between them, and no corner frames, outlines or rings.
 - Inactive thumbnails sit at about 45% opacity. The active item is at 100%, which is the only selection indicator.
 - A photo that's still downloading shows as a dim tile with a small spinner.

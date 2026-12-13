@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Session photos down the left edge, edge to edge. The last item, at the bottom, is always the live view.
+/// Session photos down the right edge, edge to edge. The last item, at the bottom, is always the live view.
 /// Selection is shown only by opacity: the active item is at full strength, the rest are dimmed.
 struct FilmStrip: View {
     @EnvironmentObject var model: AppModel
@@ -32,7 +32,6 @@ struct FilmStrip: View {
             }
         }
         .defaultScrollAnchor(.bottom)
-        .padding(.top, Layout.titleBarInset)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
         .background(Theme.chrome)

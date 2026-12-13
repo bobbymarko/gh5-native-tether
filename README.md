@@ -17,7 +17,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 - **Handoff:** open in darktable or another editor, or copy each photo into a Lightroom Auto Import folder.
 - **Client display:** a clean full-screen picture on a second monitor.
 - **Battery:** a warning at 20% and 10%.
-- **Film strip** of the session's photos down the left edge; RAW files download automatically to `~/Pictures/Tether/<date>/`.
+- **Film strip** of the session's photos down the right edge; RAW files download automatically to `~/Pictures/Tether/<date>/`.
 
 See [DESIGN.md](DESIGN.md) for the design.
 
