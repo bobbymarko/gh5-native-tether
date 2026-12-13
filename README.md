@@ -1,4 +1,4 @@
-# GH5 Native Tether
+# GH5 Tether
 
 A minimal, native macOS app for tethered shooting with a Panasonic LUMIX GH5: smooth live view with a LUT, a big shutter button, and a film strip of the photos you've taken this session.
 
@@ -9,7 +9,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 - **Live view** at the camera's maximum, 1280×960 at 30 fps, with a LUT: a built-in V-Log L → Rec.709 conversion, or your own `.cube` files.
 - **Exposure and white balance** from the settings list beside the picture: aperture, shutter, ISO, exposure compensation, white balance presets and Kelvin, and fine-tune. Lock them so nothing drifts between shots, or set white balance from a gray card.
 - **Focus:** click the picture to focus there (MF; the camera's MF Assist magnifier is turned off while it searches and put back after, and a click on zebra stripes says so instead of focusing badly), nudge focus with `[` and `]`, AE/AF lock, focus peaking, and zoom up to 8× to check it.
-- **Focus stacking:** mark near and far, choose a number of shots, and Tether walks focus between them.
+- **Focus stacking:** mark near and far, choose a number of shots, and GH5 Tether walks focus between them.
 - **Consistency:** a ghost of the last or a pinned shot over live view, crop and margin guides, and your own PNG overlay.
 - **Exposure checks:** histogram, clipping warnings, and an RGB readout under the pointer.
 - **Naming and culling:** name photos by product (`mug-blue_001.RW2`), star or reject them, written to XMP sidecars for Lightroom and darktable.
@@ -26,13 +26,13 @@ See [DESIGN.md](DESIGN.md) for the design.
 The live view can't show what a flash will do, so with strobes the loop is: test shot, look, adjust, shoot again.
 
 1. On the GH5, use **M** mode and turn **Constant Preview** off (Custom menu ▸ Monitor / Display). Live view then stays bright for framing and focus instead of showing your 1/200 s, f/8, ISO 200 exposure as black. Constant Preview only applies in M mode.
-2. In Tether, turn on **Camera ▸ Review Each Photo** (V). Each photo opens full size as soon as it downloads.
+2. In GH5 Tether, turn on **Camera ▸ Review Each Photo** (V). Each photo opens full size as soon as it downloads.
 3. Check it with the histogram (H), clipping warnings (C) and the RGB readout (I), change aperture or ISO in the settings list, and press Space to shoot again. Esc goes back to live view.
 
 ## Handing off to an editor
 
 - **Camera ▸ Open in darktable** (⌘E) opens the photo you're reviewing, or in live view the folder photos are going to. Pick another installed editor (Lightroom Classic, Photoshop, Preview) under **Camera ▸ Editor**.
-- **Camera ▸ Copy Each Photo to a Folder…** copies every download into a folder of your choice. Point Lightroom Classic's **File ▸ Auto Import** at it: Lightroom moves files out of that folder as it imports them, and Tether keeps its own copy.
+- **Camera ▸ Copy Each Photo to a Folder…** copies every download into a folder of your choice. Point Lightroom Classic's **File ▸ Auto Import** at it: Lightroom moves files out of that folder as it imports them, and GH5 Tether keeps its own copy.
 
 ## Client display
 
@@ -47,11 +47,11 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 ## Build
 
 ```sh
-./build.sh            # builds build/Tether.app
+./build.sh            # builds "build/GH5 Tether.app"
 ./build.sh --install  # also copies it to /Applications
 ```
 
-Quit LUMIX Tether and other camera apps before opening Tether; only one app can control the camera at a time.
+Quit LUMIX Tether and other camera apps before opening GH5 Tether; only one app can control the camera at a time.
 
 ## Keyboard
 

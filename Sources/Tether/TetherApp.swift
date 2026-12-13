@@ -7,7 +7,7 @@ struct TetherApp: App {
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        Window("Tether", id: "main") {
+        Window("GH5 Tether", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 900, minHeight: 620)

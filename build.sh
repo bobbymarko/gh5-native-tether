@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds Tether.app in ./build. Usage: ./build.sh [--install]  (--install copies it to /Applications)
+# Builds "GH5 Tether.app" in ./build. Usage: ./build.sh [--install]  (--install copies it to /Applications)
 set -e
 cd "$(dirname "$0")"
 swift build -c release --product Tether
-APP=build/Tether.app
+APP="build/GH5 Tether.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Tether "$APP/Contents/MacOS/Tether"
@@ -12,8 +12,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Tether</string>
-  <key>CFBundleDisplayName</key><string>Tether</string>
+  <key>CFBundleName</key><string>GH5 Tether</string>
+  <key>CFBundleDisplayName</key><string>GH5 Tether</string>
   <key>CFBundleIdentifier</key><string>com.local.tether</string>
   <key>CFBundleExecutable</key><string>Tether</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -24,7 +24,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSCameraUsageDescription</key><string>Tether connects to your LUMIX camera over USB for live view and capture.</string>
+  <key>NSCameraUsageDescription</key><string>GH5 Tether connects to your LUMIX camera over USB for live view and capture.</string>
 </dict></plist>
 PLIST
 # Sign with a stable identity so macOS remembers permissions (like camera/removable-volume access)
@@ -39,5 +39,5 @@ else
 fi
 echo "Built $APP"
 if [ "$1" = "--install" ]; then
-  rm -rf /Applications/Tether.app && cp -R "$APP" /Applications/ && echo "Installed /Applications/Tether.app"
+  rm -rf "/Applications/GH5 Tether.app" && cp -R "$APP" /Applications/ && echo "Installed /Applications/GH5 Tether.app"
 fi

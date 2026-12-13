@@ -1,4 +1,4 @@
-# Tether — Design
+# GH5 Tether — Design
 
 A minimal Mac app for tethered shooting with a Panasonic LUMIX (built and tested on the GH5).
 It does one thing: show a sharp, smooth live view, take photos, and let you glance back at them.

@@ -408,7 +408,7 @@ final class CameraController: NSObject, ObservableObject {
                 for kind in changed { try await self.apply(kind, locked[kind]!) }
                 if fineTuneChanged, let ft = self.lockedFineTune { try await self.applyFineTune(ft) }
                 let names = changed.map { $0.title.lowercased() } + (fineTuneChanged ? ["white balance fine-tune"] : [])
-                self.onError?("Settings are locked, so Tether put back the \(names.joined(separator: ", ")) changed on the camera. Unlock with ⌘L.")
+                self.onError?("Settings are locked, so GH5 Tether put back the \(names.joined(separator: ", ")) changed on the camera. Unlock with ⌘L.")
             } catch {
                 self.onError?(error.localizedDescription)
             }
@@ -547,7 +547,7 @@ final class CameraController: NSObject, ObservableObject {
     fileprivate func adopt(_ device: ICCameraDevice) {
         guard camera == nil else { return }
         if device.usbVendorID != 0, device.usbVendorID != Self.panasonicVendorID {
-            onError?("\(device.name ?? "This camera") isn't a Panasonic LUMIX. Tether only supports LUMIX cameras.")
+            onError?("\(device.name ?? "This camera") isn't a Panasonic LUMIX. GH5 Tether only supports LUMIX cameras.")
             return
         }
         camera = device

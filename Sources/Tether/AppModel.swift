@@ -264,7 +264,7 @@ final class AppModel: ObservableObject {
             do {
                 if self.camera.isManualFocus {
                     if await self.zebras(at: point) {
-                        self.show("The camera's zebra stripes cover that spot, so Tether can't measure focus there. Click somewhere else, or turn Zebra Pattern off on the camera.")
+                        self.show("The camera's zebra stripes cover that spot, so GH5 Tether can't measure focus there. Click somewhere else, or turn Zebra Pattern off on the camera.")
                         view?.showMarker(at: nil, color: nil)
                         return
                     }

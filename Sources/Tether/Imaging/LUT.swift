@@ -31,7 +31,7 @@ enum LUTParser {
                 continue
             }
             if upper.hasPrefix("LUT_1D_SIZE") {
-                throw LUTError.unsupported("That's a 1D LUT. Tether needs a 3D .cube LUT.")
+                throw LUTError.unsupported("That's a 1D LUT. GH5 Tether needs a 3D .cube LUT.")
             }
             if let first = line.unicodeScalars.first, CharacterSet.letters.contains(first) { continue }
             let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).compactMap { Float($0) }
