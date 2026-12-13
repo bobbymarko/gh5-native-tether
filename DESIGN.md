@@ -77,7 +77,8 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - A 112pt column in the chrome color at the right edge of the window, with no hairline or border.
 - Thumbnails for this session's photos, oldest at the top. They fill the column's width edge to edge, 4:3, touching with no gap between them, and no corner frames, outlines or rings.
 - Inactive thumbnails sit at about 45% opacity. The active item is at 100%, which is the only selection indicator.
-- A photo that's still downloading shows as a dim tile with a small spinner.
+- A tile appears the moment the shutter is pressed, before the camera has even named the file. While it waits, blobs drift and merge in it like liquid: an off-white layer and a fainter accent-green one, at full strength so it reads as "on its way". No spinner.
+- When the thumbnail arrives it materializes in about a second: the blobs swell until they cover the tile, the picture sharpens from a blur, and the goo fades out. Changing the LUT later just regrades the thumbnail, without the effect.
 - **The last item, at the bottom, is always live:** a tile showing the moving live view, with no dot or badge. Clicking it returns to live view; it's at full opacity while live view is showing.
 - Clicking a photo shows it large in place of the live view.
 - New photos slide in and the strip scrolls to keep the live tile in view.

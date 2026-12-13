@@ -63,6 +63,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 
 ## Improvements
 
+- [x] The film strip tile appears the moment the shutter is pressed (the camera only announces the file a few seconds later), with flowing goo while it waits and a materialize effect when the thumbnail arrives. Drawn with SwiftUI Canvas (blur plus alpha threshold), since the Metal compiler isn't installed with Xcode 26 by default.
 - [x] Laptop layout: the controls stack in a column at the left edge (values at the top, tools two across, shutter at the very bottom) and the film strip runs down the right edge, so the 4:3 picture uses the full height and nothing covers its bottom. The value scrubber opens vertically over the picture's left edge.
 
 - [x] Battery level: read every 30 s from the standard PTP property `0x5001` (ImageCaptureCore's `batteryLevel` isn't available for the GH5). Under 20% it shows in red in the settings row, with a warning at 20% and 10%; it's also in the Camera menu.

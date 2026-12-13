@@ -5,7 +5,10 @@ import Foundation
 @MainActor
 final class SessionStore: ObservableObject {
     struct Shot: Identifiable {
-        let id: String              // file stem, so RAW + JPEG pairs become one shot
+        /// File stem, so RAW + JPEG pairs become one shot. Empty until the camera names a shot taken from the app.
+        var id: String
+        /// Stays the same when a placeholder gets its name, so its tile isn't rebuilt.
+        let key = UUID()
         var files: [URL] = []
         var baseThumb: CGImage?     // ungraded, small
         var thumb: CGImage?         // with the current LUT
@@ -42,14 +45,33 @@ final class SessionStore: ObservableObject {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    var selectedShot: Shot? { shots.first { $0.id == selectedID } }
-    var selectedIndex: Int? { shots.firstIndex { $0.id == selectedID } }
+    var selectedShot: Shot? { shots.first { !$0.id.isEmpty && $0.id == selectedID } }
+    var selectedIndex: Int? { shots.firstIndex { !$0.id.isEmpty && $0.id == selectedID } }
 
     private static func stem(_ name: String) -> String { (name as NSString).deletingPathExtension }
 
+    /// Adds a tile the moment the shutter is pressed. The camera names the file a few seconds later (`name(_:)`);
+    /// if it never does, the tile goes away.
+    func expectShot() {
+        let shot = Shot(id: "")
+        shots.append(shot)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            if let i = self.shots.firstIndex(where: { $0.key == shot.key }), self.shots[i].id.isEmpty { self.shots.remove(at: i) }
+        }
+    }
+
+    /// The shot for a file the camera announced: an existing one, the oldest unnamed placeholder, or a new one.
+    @discardableResult
+    private func name(_ id: String) -> Int {
+        if let i = shots.firstIndex(where: { $0.id == id }) { return i }
+        if let i = shots.firstIndex(where: { $0.id.isEmpty }) { shots[i].id = id; return i }
+        shots.append(Shot(id: id))
+        return shots.count - 1
+    }
+
     func downloadBegan(_ filename: String) {
-        let id = Self.stem(filename)
-        if !shots.contains(where: { $0.id == id }) { shots.append(Shot(id: id)) }
+        name(Self.stem(filename))
     }
 
     func downloadFailed(_ filename: String) {
@@ -62,8 +84,7 @@ final class SessionStore: ObservableObject {
 
     func downloaded(_ url: URL) {
         let id = Self.stem(url.lastPathComponent)
-        if !shots.contains(where: { $0.id == id }) { shots.append(Shot(id: id)) }
-        guard let i = shots.firstIndex(where: { $0.id == id }) else { return }
+        let i = name(id)
         shots[i].files.append(url)
         shots[i].downloading = false
         guard let file = shots[i].bestFile else { return }
@@ -102,9 +123,10 @@ final class SessionStore: ObservableObject {
     func step(_ delta: Int) {
         guard !shots.isEmpty else { return }
         // Positions: 0..<count are photos, count is LIVE.
-        let current = selectedIndex ?? shots.count
-        let next = min(max(current + delta, 0), shots.count)
-        selectedID = next == shots.count ? nil : shots[next].id
+        let named = shots.filter { !$0.id.isEmpty }
+        let current = named.firstIndex { $0.id == selectedID } ?? named.count
+        let next = min(max(current + delta, 0), named.count)
+        selectedID = next == named.count ? nil : named[next].id
     }
 
     func revealFolder() {

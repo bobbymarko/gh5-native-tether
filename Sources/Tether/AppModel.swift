@@ -211,6 +211,7 @@ final class AppModel: ObservableObject {
             withAnimation(.smooth(duration: 0.25)) { session.selectedID = nil }
         }
         camera.capture()
+        withAnimation(.smooth(duration: 0.25)) { session.expectShot() }
         flash = true
         withAnimation(.easeOut(duration: 0.25)) { flash = false }
     }
