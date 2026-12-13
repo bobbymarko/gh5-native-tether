@@ -85,7 +85,7 @@ enum Sidecar {
     }
 
     private static func write(rating: Int, to url: URL) throws {
-        if let existing = try? String(contentsOf: url, encoding: .utf8), !existing.contains("xmp:CreatorTool=\"Tether\"") {
+        if let existing = try? String(contentsOf: url, encoding: .utf8), !["Tether", AppFolders.name].contains(where: { existing.contains("xmp:CreatorTool=\"\($0)\"") }) {
             try updated(existing, rating: rating).write(to: url, atomically: true, encoding: .utf8)
             return
         }
@@ -95,7 +95,7 @@ enum Sidecar {
          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
           <rdf:Description rdf:about=""
             xmlns:xmp="http://ns.adobe.com/xap/1.0/"
-            xmp:CreatorTool="Tether"
+            xmp:CreatorTool="\(AppFolders.name)"
             xmp:Rating="\(rating)"/>
          </rdf:RDF>
         </x:xmpmeta>

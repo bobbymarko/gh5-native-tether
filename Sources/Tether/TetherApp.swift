@@ -134,7 +134,10 @@ struct TetherApp: App {
 }
 
 extension AppModel {
-    static let shared = AppModel()
+    static let shared: AppModel = {
+        LegacyInstall.migrate()
+        return AppModel()
+    }()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {

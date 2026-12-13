@@ -67,8 +67,7 @@ struct GuidesOverlay: View {
 /// Saves and loads the custom overlay template (a PNG with transparency).
 enum OverlayTemplate {
     static var url: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Tether", isDirectory: true)
+        let dir = AppFolders.support
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("Overlay.png")
     }

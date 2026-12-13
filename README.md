@@ -17,7 +17,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 - **Handoff:** open in darktable or another editor, or copy each photo into a Lightroom Auto Import folder.
 - **Client display:** a clean full-screen picture on a second monitor.
 - **Battery:** a warning at 20% and 10%.
-- **Film strip** of the session's photos down the right edge; RAW files download automatically to `~/Pictures/Tether/<date>/`.
+- **Film strip** of the session's photos down the right edge; RAW files download automatically to `~/Pictures/GH5 Tether/<date>/`.
 
 See [DESIGN.md](DESIGN.md) for the design.
 
@@ -38,17 +38,32 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 
 **Window ▸ Client Display** (⇧⌘D) shows the picture on its own, full screen on a second monitor: live view, or whichever photo you're reviewing, with the LUT but no controls, peaking or clipping marks. The GH5 draws zebras and MF Assist into its live view, so turn those off on the camera while a client is watching.
 
+## Install
+
+1. Download `GH5-Tether-<version>.zip` from [Releases](https://github.com/bobbymarko/gh5-native-tether/releases), unzip it, and drag **GH5 Tether** into Applications.
+2. GH5 Tether isn't signed with an Apple Developer ID yet, so the first time you open it macOS says it can't verify the app. Click **Done**, then open **System Settings ▸ Privacy & Security**, scroll down, click **Open Anyway** next to GH5 Tether, and confirm. You only do this once.
+
+   Or, in Terminal:
+
+   ```sh
+   xattr -dr com.apple.quarantine "/Applications/GH5 Tether.app"
+   ```
+
+It runs on Apple silicon and Intel Macs.
+
 ## Requirements
 
 - macOS 14 or later (Liquid Glass panels on macOS 26)
-- Xcode or the Xcode command line tools (Swift 5.10+)
 - A Panasonic GH5 over USB, with **USB Mode** set to **PC (Tether)**. Other LUMIX models that use the same PTP commands may work but are untested.
 
 ## Build
 
+Building needs Xcode or the Xcode command line tools (Swift 5.10+).
+
 ```sh
 ./build.sh            # builds "build/GH5 Tether.app"
 ./build.sh --install  # also copies it to /Applications
+./release.sh 0.1.0    # universal, ad hoc signed zip in build/release for a GitHub release
 ```
 
 Quit LUMIX Tether and other camera apps before opening GH5 Tether; only one app can control the camera at a time.

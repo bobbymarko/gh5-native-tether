@@ -74,7 +74,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Text over the picture (scrubber, readout, messages) uses one tight drop shadow (black 60%, 1 pt blur, 0.5 pt down), like iOS Camera; no soft glow.
 
 ### Top of the window
-- Two sidebar buttons, like a Mac app's: `sidebar.left` beside the window's close, minimize and zoom buttons hides and shows the control column (⌥⌘S); `sidebar.right` at the top right does the same for the film strip (⌥⌘F). Plain secondary-grey icons, brighter with a faint rounded backing on hover, with the tight text shadow so they read over the picture when a side is hidden. Hidden sides stay hidden across launches.
+- Two sidebar buttons, like a Mac app's: `sidebar.left` beside the window's close, minimize and zoom buttons (in the corner in full screen, where those buttons are hidden) hides and shows the control column (⌥⌘S); `sidebar.right` at the top right does the same for the film strip (⌥⌘F). Plain secondary-grey icons, brighter with a faint rounded backing on hover, with the tight text shadow so they read over the picture when a side is hidden. Hidden sides stay hidden across launches.
 - Nothing else. No status pill, camera name or frame rate: a moving picture already says the camera is connected.
 - When there's no camera, the empty state in the middle of the window says so.
 - Errors appear briefly at the top as plain text on a soft dark scrim, with no border, then fade.
@@ -151,11 +151,11 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Camera unplugged:** back to Searching; the session's photos stay in the strip.
 
 ## Files
-- Photos are saved with the camera's own file names to `~/Pictures/Tether/<yyyy-mm-dd>/`, or as `<product>_001.RW2` in `<yyyy-mm-dd>/<product>/` when named by product.
+- Photos are saved with the camera's own file names to `~/Pictures/GH5 Tether/<yyyy-mm-dd>/`, or as `<product>_001.RW2` in `<yyyy-mm-dd>/<product>/` when named by product.
 - Ratings go to XMP sidecars beside the photo: `name.xmp` and `name.RW2.xmp`.
 - With a drop folder chosen, each download is also copied there (a name clash gets `-2`, `-3`).
-- Imported LUTs are copied to `~/Library/Application Support/Tether/LUTs/`.
-- The overlay template is copied to `~/Library/Application Support/Tether/Overlay.png`.
+- Imported LUTs are copied to `~/Library/Application Support/GH5 Tether/LUTs/`.
+- The overlay template is copied to `~/Library/Application Support/GH5 Tether/Overlay.png`.
 - Built-in LUT: an approximate V-Log L → Rec.709 conversion, generated from Panasonic's published V-Log curve and V-Gamut primaries.
 
 ## To do

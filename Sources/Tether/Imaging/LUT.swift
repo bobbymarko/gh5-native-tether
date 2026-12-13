@@ -100,8 +100,7 @@ final class LUTStore: ObservableObject {
     var onChange: ((LUTCube?) -> Void)?
     var onError: ((String) -> Void)?
 
-    let folder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Tether/LUTs", isDirectory: true)
+    let folder: URL = AppFolders.support.appendingPathComponent("LUTs", isDirectory: true)
 
     var selectedName: String? { items.first { $0.id == selectedID }?.name }
 

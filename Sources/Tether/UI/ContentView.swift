@@ -1,7 +1,10 @@
+import AppKit
 import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    /// Full screen hides the window's close, minimize and zoom buttons, so the sidebar button moves into the corner.
+    @State private var fullScreen = false
     /// Vertical center of each value in the settings list, so its scrubber can open level with it.
     @State private var anchors: [SettingKind: CGFloat] = [:]
 
@@ -122,9 +125,11 @@ struct ContentView: View {
             SidebarButton(symbol: "sidebar.left", help: model.showControls ? "Hide controls (⌥⌘S)" : "Show controls (⌥⌘S)") {
                 model.showControls.toggle()
             }
-            .padding(.leading, 78)
+            .padding(.leading, fullScreen ? 10 : 78)
             .padding(.top, 5)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in fullScreen = true }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in fullScreen = false }
         .overlay(alignment: .topTrailing) {
             SidebarButton(symbol: "sidebar.right", help: model.showStrip ? "Hide film strip (⌥⌘F)" : "Show film strip (⌥⌘F)") {
                 model.showStrip.toggle()

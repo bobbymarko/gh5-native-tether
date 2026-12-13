@@ -39,8 +39,7 @@ final class SessionStore: ObservableObject {
     init() {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        folder = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Tether", isDirectory: true)
+        folder = AppFolders.pictures
             .appendingPathComponent(formatter.string(from: Date()), isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
