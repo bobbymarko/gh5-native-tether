@@ -36,7 +36,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ### Live view
 - Fills everything above the film strip, aspect-fit on neutral black (`#000`).
 - **Focus check:** pinch or scroll to zoom up to 8×, drag to pan, double-click to punch in at a point (double-click again to return to fit). The **2×** button cycles 1× → 2× → 4×.
-- The camera's own MF Assist magnification, zebras and focus peaking come through as part of the picture. Click-to-focus turns MF Assist off while it searches and puts it back after, so the magnifier doesn't cover the point being measured.
+- The camera's own MF Assist magnification, zebras and focus peaking come through as part of the picture. Click-to-focus turns MF Assist off while it searches and puts it back after, so the magnifier doesn't cover the point being measured. Zebras can't be turned off over USB, so a click on a striped spot shows a message instead ("The camera's zebra stripes cover that spot…") and leaves focus alone.
 - Optional rule-of-thirds grid: hairlines at 25% white.
 
 ### Shooting controls (over the live view, bottom center)

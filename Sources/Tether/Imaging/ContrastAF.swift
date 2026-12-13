@@ -23,6 +23,26 @@ enum Sharpness {
         context.render(avg, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
         return Double(px[0])
     }
+
+    /// Mean difference (0–1) between two frames in the same square as `measure`. A still scene barely changes;
+    /// the camera's zebra stripes crawl from frame to frame.
+    static func change(from a: Data, to b: Data, at point: CGPoint, size: CGFloat = 0.05) -> Double? {
+        guard let first = CIImage(data: a), let second = CIImage(data: b), first.extent == second.extent else { return nil }
+        let e = first.extent
+        let side = max(16, e.width * size)
+        let rect = CGRect(x: e.minX + point.x * e.width - side / 2,
+                          y: e.minY + (1 - point.y) * e.height - side / 2,
+                          width: side, height: side).intersection(e)
+        guard !rect.isEmpty,
+              let diff = CIFilter(name: "CIDifferenceBlendMode", parameters: [kCIInputImageKey: second.cropped(to: rect),
+                                                                              kCIInputBackgroundImageKey: first.cropped(to: rect)])?.outputImage,
+              let avg = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: diff,
+                                                                    kCIInputExtentKey: CIVector(cgRect: rect)])?.outputImage
+        else { return nil }
+        var px = [Float](repeating: 0, count: 4)
+        context.render(avg, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
+        return Double(px[0] + px[1] + px[2]) / 3
+    }
 }
 
 /// Focuses on a point by moving the lens and watching live view sharpness there (contrast detection).

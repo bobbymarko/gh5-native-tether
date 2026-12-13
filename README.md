@@ -8,7 +8,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 
 - **Live view** at the camera's maximum, 1280×960 at 30 fps, with a LUT: a built-in V-Log L → Rec.709 conversion, or your own `.cube` files.
 - **Exposure and white balance** from the settings row: aperture, shutter, ISO, exposure compensation, white balance presets and Kelvin, and fine-tune. Lock them so nothing drifts between shots, or set white balance from a gray card.
-- **Focus:** click the picture to focus there (MF; the camera's MF Assist magnifier is turned off while it searches and put back after), nudge focus with `[` and `]`, AE/AF lock, focus peaking, and zoom up to 8× to check it.
+- **Focus:** click the picture to focus there (MF; the camera's MF Assist magnifier is turned off while it searches and put back after, and a click on zebra stripes says so instead of focusing badly), nudge focus with `[` and `]`, AE/AF lock, focus peaking, and zoom up to 8× to check it.
 - **Focus stacking:** mark near and far, choose a number of shots, and Tether walks focus between them.
 - **Consistency:** a ghost of the last or a pinned shot over live view, crop and margin guides, and your own PNG overlay.
 - **Exposure checks:** histogram, clipping warnings, and an RGB readout under the pointer.

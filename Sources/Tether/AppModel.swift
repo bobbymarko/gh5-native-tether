@@ -254,6 +254,11 @@ final class AppModel: ObservableObject {
             defer { self.focusing = false }
             do {
                 if self.camera.isManualFocus {
+                    if await self.zebras(at: point) {
+                        self.show("The camera's zebra stripes cover that spot, so Tether can't measure focus there. Click somewhere else, or turn Zebra Pattern off on the camera.")
+                        view?.showMarker(at: nil, color: nil)
+                        return
+                    }
                     try await self.camera.withoutFocusAssist {
                         try await ContrastAF(camera: self.camera) { [weak self] in
                             self?.latestJPEG.flatMap { Sharpness.measure($0, at: point) }
@@ -271,6 +276,22 @@ final class AppModel: ObservableObject {
             view?.showMarker(at: nil, color: nil)
         }
     }
+
+    /// The camera draws its zebras into live view, sharp whatever the focus, so they'd fool the focus search. They
+    /// crawl from frame to frame while a product on a table doesn't, so look for change at the point over 0.2 s
+    /// (a quarter and a half of the stripes' cycle).
+    private func zebras(at point: CGPoint) async -> Bool {
+        guard let first = latestJPEG else { return false }
+        var most = 0.0
+        for _ in 0..<2 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            if let next = latestJPEG, let change = Sharpness.change(from: first, to: next, at: point) { most = max(most, change) }
+        }
+        return most > Self.zebraChange
+    }
+
+    /// Measured on a GH5: a still scene changes by 0.001 at most, a spot covered in stripes by 0.12–0.15.
+    private static let zebraChange = 0.02
 
     /// Moves focus a little: fine by default, coarse with ⇧.
     func nudgeFocus(near: Bool, coarse: Bool) {
