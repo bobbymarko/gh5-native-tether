@@ -7,7 +7,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 ## Features
 
 - **Live view** at the camera's maximum, 1280×960 at 30 fps, with a LUT: a built-in V-Log L → Rec.709 conversion, or your own `.cube` files.
-- **Exposure and white balance** from the settings row: aperture, shutter, ISO, exposure compensation, white balance presets and Kelvin, and fine-tune. Lock them so nothing drifts between shots, or set white balance from a gray card.
+- **Exposure and white balance** from the settings list beside the picture: aperture, shutter, ISO, exposure compensation, white balance presets and Kelvin, and fine-tune. Lock them so nothing drifts between shots, or set white balance from a gray card.
 - **Focus:** click the picture to focus there (MF; the camera's MF Assist magnifier is turned off while it searches and put back after, and a click on zebra stripes says so instead of focusing badly), nudge focus with `[` and `]`, AE/AF lock, focus peaking, and zoom up to 8× to check it.
 - **Focus stacking:** mark near and far, choose a number of shots, and Tether walks focus between them.
 - **Consistency:** a ghost of the last or a pinned shot over live view, crop and margin guides, and your own PNG overlay.
@@ -17,7 +17,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 - **Handoff:** open in darktable or another editor, or copy each photo into a Lightroom Auto Import folder.
 - **Client display:** a clean full-screen picture on a second monitor.
 - **Battery:** a warning at 20% and 10%.
-- **Film strip** of the session's photos; RAW files download automatically to `~/Pictures/Tether/<date>/`.
+- **Film strip** of the session's photos down the left edge; RAW files download automatically to `~/Pictures/Tether/<date>/`.
 
 See [DESIGN.md](DESIGN.md) for the design.
 
@@ -27,7 +27,7 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 
 1. On the GH5, use **M** mode and turn **Constant Preview** off (Custom menu ▸ Monitor / Display). Live view then stays bright for framing and focus instead of showing your 1/200 s, f/8, ISO 200 exposure as black. Constant Preview only applies in M mode.
 2. In Tether, turn on **Camera ▸ Review Each Photo** (V). Each photo opens full size as soon as it downloads.
-3. Check it with the histogram (H), clipping warnings (C) and the RGB readout (I), change aperture or ISO in the settings row, and press Space to shoot again. Esc goes back to live view.
+3. Check it with the histogram (H), clipping warnings (C) and the RGB readout (I), change aperture or ISO in the settings list, and press Space to shoot again. Esc goes back to live view.
 
 ## Handing off to an editor
 

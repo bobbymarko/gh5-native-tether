@@ -1,22 +1,22 @@
 import SwiftUI
 
-/// Session photos along the bottom, edge to edge. The last item is always the live view.
+/// Session photos down the left edge, edge to edge. The last item, at the bottom, is always the live view.
 /// Selection is shown only by opacity: the active item is at full strength, the rest are dimmed.
 struct FilmStrip: View {
     @EnvironmentObject var model: AppModel
 
-    static let height: CGFloat = 88
-    static let tileWidth: CGFloat = height * 4 / 3
+    static let width: CGFloat = 112
+    static let tileHeight: CGFloat = width * 3 / 4
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
                     ForEach(model.session.shots) { shot in
                         ShotTile(shot: shot, active: model.session.selectedID == shot.id)
                             .id(shot.id)
                             .onTapGesture { select(shot.id) }
-                            .transition(.opacity.combined(with: .move(edge: .trailing)))
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
                     LiveTile(image: model.liveThumb, active: model.session.selectedID == nil)
                         .id("live")
@@ -25,13 +25,16 @@ struct FilmStrip: View {
                 .animation(.smooth(duration: 0.25), value: model.session.shots.map(\.id))
             }
             .onChange(of: model.session.shots.count) {
-                withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo("live", anchor: .trailing) }
+                withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo("live", anchor: .bottom) }
             }
             .onChange(of: model.session.selectedID) {
                 withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo(model.session.selectedID ?? "live") }
             }
         }
-        .frame(height: Self.height)
+        .defaultScrollAnchor(.bottom)
+        .padding(.top, Layout.titleBarInset)
+        .frame(width: Self.width)
+        .frame(maxHeight: .infinity)
         .background(Theme.chrome)
     }
 
@@ -46,7 +49,7 @@ private struct Tile<Content: View>: View {
 
     var body: some View {
         content
-            .frame(width: FilmStrip.tileWidth, height: FilmStrip.height)
+            .frame(width: FilmStrip.width, height: FilmStrip.tileHeight)
             .clipped()
             .opacity(active ? 1 : 0.45)
             .contentShape(Rectangle())

@@ -539,9 +539,9 @@ final class AppModel: ObservableObject {
     /// The pointer moved over the picture area (nil when it left).
     func hover(at location: CGPoint?) {
         guard showReadout else { return }
-        // Not over the controls at the bottom (taller while a scrubber or the stack panel is open).
-        let controls: CGFloat = activeSetting != nil || showStackPanel ? 210 : 170
-        guard let location, let height = liveCanvas.view?.bounds.height, location.y < height - controls else {
+        // Not over the stack panel at the bottom or a scrubber at the left.
+        let overPanel = { (p: CGPoint, h: CGFloat) in (self.showStackPanel && p.y > h - 80) || (self.activeSetting != nil && p.x < 130) }
+        guard let location, let height = liveCanvas.view?.bounds.height, !overPanel(location, height) else {
             hoverPoint = nil; readout = nil; return
         }
         hoverPoint = location

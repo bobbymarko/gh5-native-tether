@@ -10,11 +10,11 @@ struct TetherApp: App {
         Window("Tether", id: "main") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 900, minHeight: 680)
+                .frame(minWidth: 900, minHeight: 620)
                 .onAppear { model.start() }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1280, height: 1000)
+        .defaultSize(width: 1320, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(before: .windowList) {

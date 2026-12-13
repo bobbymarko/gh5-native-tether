@@ -1,74 +1,57 @@
 import SwiftUI
 
-/// iOS Camera–style controls: glass icons either side of a big white shutter, camera settings above.
-struct ShootingControls: View {
+/// The column of controls left of the picture: camera values at the top, tools in a grid, the shutter at the bottom.
+struct ControlRail: View {
     @EnvironmentObject var model: AppModel
-    /// Horizontal center of each value in the settings row, so its scrubber can open right over it.
-    @State private var anchors: [SettingKind: CGFloat] = [:]
+    static let width: CGFloat = 136
 
     var body: some View {
-        VStack(spacing: 12) {
-            if let kind = model.activeSetting, let state = model.camera.settings[kind] {
-                let anchor = anchors[kind]
-                VStack(spacing: 12) {
-                    if kind == .whiteBalance {
-                        FineTunePad()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .offset(x: (anchor ?? 0) - FineTunePad.size / 2)
-                    }
-                    SettingScrubber(kind: kind, state: state, anchorX: anchor)
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsList()
+            Spacer(minLength: 24)
+            LazyVGrid(columns: [GridItem(.fixed(40), spacing: 16), GridItem(.fixed(40))], alignment: .leading, spacing: 14) {
+                LUTMenu()
+                OverlaysMenu()
+                IconButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") {
+                    model.peaking.toggle()
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-            if model.showStackPanel || model.stack.isRunning {
-                StackPanel()
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-            SettingsRow()
-
-            HStack(spacing: 0) {
-                HStack(spacing: 14) {
-                    LUTMenu()
-                    OverlaysMenu()
-                    IconButton(symbol: "scope", active: model.peaking, help: "Focus peaking (P)") {
-                        model.peaking.toggle()
-                    }
-                    IconButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
-                               help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
-                        model.toggleLock()
-                    }
-                    .disabled(!model.camera.isLive)
+                IconButton(symbol: model.camera.isLocked ? "lock.fill" : "lock.open", active: model.camera.isLocked,
+                           help: model.camera.isLocked ? "Unlock settings (⌘L)" : "Lock settings so the camera can't drift (⌘L)") {
+                    model.toggleLock()
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-
-                ShutterButton(enabled: model.camera.isLive) { model.capture() }
-                    .padding(.horizontal, 34)
-
-                HStack(spacing: 14) {
-                    IconButton(symbol: "eyedropper", active: model.pickingGrayCard || model.balancing,
-                               help: "White balance from a gray card (W)") {
-                        model.startGrayCard()
-                    }
-                    .disabled(!model.camera.isLive)
-                    IconButton(symbol: "square.stack.3d.down.forward", active: model.showStackPanel || model.stack.isRunning,
-                               help: "Focus stacking") {
-                        model.showStackPanel.toggle()
-                    }
-                    ZoomButton(zoom: model.zoom) { model.cycleZoom() }
-                    IconButton(symbol: "folder", help: "Show photos in Finder") {
-                        model.session.revealFolder()
-                    }
+                .disabled(!model.camera.isLive)
+                IconButton(symbol: "eyedropper", active: model.pickingGrayCard || model.balancing,
+                           help: "White balance from a gray card (W)") {
+                    model.startGrayCard()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .disabled(!model.camera.isLive)
+                IconButton(symbol: "square.stack.3d.down.forward", active: model.showStackPanel || model.stack.isRunning,
+                           help: "Focus stacking") {
+                    model.showStackPanel.toggle()
+                }
+                ZoomButton(zoom: model.zoom) { model.cycleZoom() }
+                IconButton(symbol: "folder", help: "Show photos in Finder") {
+                    model.session.revealFolder()
+                }
             }
+            ShutterButton(enabled: model.camera.isLive) { model.capture() }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 28)
         }
-        .frame(maxWidth: .infinity)
-        .coordinateSpace(name: "controls")
-        .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }
-        .padding(.bottom, 22)
-        .animation(.smooth(duration: 0.2), value: model.activeSetting)
-        .animation(.smooth(duration: 0.2), value: model.showStackPanel)
+        .padding(.top, Layout.titleBarInset)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 24)
+        .frame(width: Self.width)
+        .frame(maxHeight: .infinity)
+        .background(Theme.chrome)
     }
+}
+
+enum Layout {
+    /// Room for the window's close, minimize and zoom buttons above the left columns.
+    static let titleBarInset: CGFloat = 40
+    /// Coordinate space of the whole window, shared by the settings list and its scrubber.
+    static let space = "window"
 }
 
 /// Focus stacking, in one line: mark near and far, choose how many shots, shoot.
@@ -119,6 +102,7 @@ struct StackPanel: View {
     }
 }
 
+/// Where each value sits in the settings list, so its scrubber can open level with it.
 struct SettingAnchorKey: PreferenceKey {
     static var defaultValue: [SettingKind: CGFloat] = [:]
     static func reduce(value: inout [SettingKind: CGFloat], nextValue: () -> [SettingKind: CGFloat]) {
@@ -126,20 +110,14 @@ struct SettingAnchorKey: PreferenceKey {
     }
 }
 
-/// Camera values in plain text above the shutter: f/2.8  1/125  ISO 400  ±0  5500K, then the LUT name.
+/// Camera values in plain text, one per line: f/2.8, 1/125, ISO 400, ±0, 5500K, then status and the LUT name.
 /// Click a value to adjust it.
-struct SettingsRow: View {
+struct SettingsList: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
         let locked = model.camera.isLocked
-        HStack(spacing: 22) {
-            if locked {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                    .help("Settings are locked (⌘L)")
-            }
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(SettingKind.allCases) { kind in
                 if let state = model.camera.settings[kind] {
                     let active = model.activeSetting == kind
@@ -149,6 +127,7 @@ struct SettingsRow: View {
                     } label: {
                         Text(label(kind, state))
                             .foregroundStyle(active ? Theme.accent : (enabled || locked ? Theme.text : Theme.textSecondary))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -156,38 +135,52 @@ struct SettingsRow: View {
                     .help(locked ? "Settings are locked (⌘L)"
                           : state.isAdjustable ? "\(kind.title) (click, then ↑/↓)" : "\(kind.title) can't be changed in the camera's current mode")
                     .background(GeometryReader { g in
-                        Color.clear.preference(key: SettingAnchorKey.self, value: [kind: g.frame(in: .named("controls")).midX])
+                        Color.clear.preference(key: SettingAnchorKey.self, value: [kind: g.frame(in: .named(Layout.space)).midY])
                     })
                 }
             }
-            if let mode = model.camera.focusMode, let name = Focus.modeName(mode) {
-                Text(name)
-                    .foregroundStyle(Theme.textSecondary)
-                    .help(mode == Focus.manual
-                          ? "Manual focus: click the picture to focus there. [ and ] move focus, ⇧ for bigger steps."
-                          : "Autofocus: click the picture to run AF at the camera's AF area.")
-            }
-            if let battery = model.camera.batteryLevel, battery <= 20 {
-                Text("\(battery)%")
-                    .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.3))
-                    .help("Camera battery is low")
-            }
-            if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
-            if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
-            ModeLabel(name: model.luts.selectedName)
-            if !model.naming.slug.isEmpty {
-                Button { model.naming.ask() } label: {
-                    Text(model.naming.slug.uppercased())
-                        .font(.system(size: 11, weight: .semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.text)
+
+            VStack(alignment: .leading, spacing: 6) {
+                if locked {
+                    Label("Locked", systemImage: "lock.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                        .help("Settings are locked (⌘L)")
                 }
-                .buttonStyle(.plain)
-                .help("Photos are named after this product (⌘N to change)")
+                if let mode = model.camera.focusMode, let name = Focus.modeName(mode) {
+                    Text(name)
+                        .foregroundStyle(Theme.textSecondary)
+                        .help(mode == Focus.manual
+                              ? "Manual focus: click the picture to focus there. [ and ] move focus, ⇧ for bigger steps."
+                              : "Autofocus: click the picture to run AF at the camera's AF area.")
+                }
+                if model.camera.exposureLocked { Text("AE-L").foregroundStyle(Theme.accent).help("Exposure locked (E)") }
+                if model.camera.focusLocked { Text("AF-L").foregroundStyle(Theme.accent).help("Focus locked (F)") }
+                if let battery = model.camera.batteryLevel, battery <= 20 {
+                    Text("Battery \(battery)%")
+                        .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.3))
+                        .help("Camera battery is low")
+                }
             }
+            .padding(.top, 8)
+
+            VStack(alignment: .leading, spacing: 6) {
+                ModeLabel(name: model.luts.selectedName)
+                if !model.naming.slug.isEmpty {
+                    Button { model.naming.ask() } label: {
+                        Text(model.naming.slug.uppercased())
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(1.2)
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(2)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Photos are named after this product (⌘N to change)")
+                }
+            }
+            .padding(.top, 8)
         }
         .font(.system(size: 13, weight: .semibold).monospacedDigit())
-        .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
+        .labelStyle(.titleOnly)
     }
 
     private func label(_ kind: SettingKind, _ state: SettingState) -> String {
@@ -197,37 +190,38 @@ struct SettingsRow: View {
     }
 }
 
-/// A horizontal strip of a setting's values. It opens with the current value right where the row showed it,
-/// and keeps the current value there as it changes, so nearby values are a short move away.
+/// A vertical strip of a setting's values over the picture's left edge. It opens with the current value level with
+/// the value in the list, and keeps it there as it changes, so nearby values are a short move away.
 struct SettingScrubber: View {
     @EnvironmentObject var model: AppModel
     let kind: SettingKind
     let state: SettingState
-    /// Center of the clicked value, in the "controls" coordinate space.
-    let anchorX: CGFloat?
+    /// Center of the clicked value, in the window's coordinate space.
+    let anchorY: CGFloat?
 
-    private static let visibleWidth: CGFloat = 560
+    private static let visibleHeight: CGFloat = 360
 
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width
-            let x = anchorX ?? width / 2
-            let anchor = UnitPoint(x: width > 0 ? x / width : 0.5, y: 0.5)
+            let height = geo.size.height
+            let y = anchorY ?? height / 2
+            let anchor = UnitPoint(x: 0, y: height > 0 ? y / height : 0.5)
             ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 20) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 10) {
                         ForEach(state.options, id: \.self) { value in
                             Text(SettingFormat.label(kind, value))
                                 .font(.system(size: 13, weight: value == state.current ? .semibold : .medium).monospacedDigit())
                                 .foregroundStyle(value == state.current ? Theme.accent : Theme.text.opacity(0.75))
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(value)
                                 .contentShape(Rectangle())
                                 .onTapGesture { model.camera.set(kind, to: value) }
                         }
                     }
-                    // Room on both sides so any value can sit under any anchor.
-                    .padding(.horizontal, width)
-                    .padding(.vertical, 6)
+                    // Room above and below so any value can sit level with any anchor.
+                    .padding(.vertical, height)
+                    .padding(.horizontal, 16)
                 }
                 .onAppear { proxy.scrollTo(state.current, anchor: anchor) }
                 .onChange(of: state.current) {
@@ -237,12 +231,12 @@ struct SettingScrubber: View {
             .mask {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
                                        .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                               startPoint: .leading, endPoint: .trailing)
-                    .frame(width: Self.visibleWidth)
-                    .position(x: x, y: geo.size.height / 2)
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.visibleHeight)
+                    .position(x: geo.size.width / 2, y: y)
             }
         }
-        .frame(height: 30)
+        .frame(width: 110)
         .shadow(color: .black.opacity(0.6), radius: 1, y: 0.5)
     }
 }

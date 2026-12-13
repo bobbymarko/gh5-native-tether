@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    /// Vertical center of each value in the settings list, so its scrubber can open level with it.
+    @State private var anchors: [SettingKind: CGFloat] = [:]
 
     private var reviewing: Bool { model.session.selectedID != nil }
 
@@ -11,7 +13,9 @@ struct ContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        HStack(spacing: 0) {
+            FilmStrip()
+            ControlRail()
             ZStack {
                 Theme.image
 
@@ -67,17 +71,24 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
 
-                // A soft scrim keeps the controls and LUT name legible over bright subjects.
-                VStack {
-                    Spacer()
-                    LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 260)
+                if let kind = model.activeSetting, let state = model.camera.settings[kind] {
+                    HStack(alignment: .top, spacing: 8) {
+                        SettingScrubber(kind: kind, state: state, anchorY: anchors[kind])
+                        if kind == .whiteBalance {
+                            FineTunePad()
+                                .offset(y: max(12, (anchors[kind] ?? 0) - FineTunePad.size / 2))
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
                 }
-                .allowsHitTesting(false)
 
-                VStack {
-                    Spacer()
-                    ShootingControls()
+                if model.showStackPanel || model.stack.isRunning {
+                    VStack {
+                        Spacer()
+                        StackPanel().padding(.bottom, 24)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
             .clipped()
@@ -87,9 +98,11 @@ struct ContentView: View {
                 case .ended: model.hover(at: nil)
                 }
             }
-
-            FilmStrip()
+            .animation(.smooth(duration: 0.2), value: model.activeSetting)
+            .animation(.smooth(duration: 0.2), value: model.showStackPanel)
         }
+        .coordinateSpace(name: Layout.space)
+        .onPreferenceChange(SettingAnchorKey.self) { anchors = $0 }
         .background(Theme.chrome)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -129,7 +142,6 @@ struct EmptyState: View {
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
         }
-        .padding(.bottom, 120)
     }
 
     private var title: String {
