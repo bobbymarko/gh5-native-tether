@@ -151,7 +151,8 @@ struct Goo: View {
                               color: Theme.accent.opacity(0.22), radius: { _ in 0.8 })
             }
         }
-        .blur(radius: 0.5)
+        // Heavily softened so it reads as mist rather than shapes.
+        .blur(radius: 9)
     }
 }
 
@@ -183,6 +184,7 @@ struct Materialize<Picture: View>: View {
                                 return local * 2.6
                             }
                         }
+                        .blur(radius: (1 - p) * 10)
                     }
             }
         }
