@@ -74,6 +74,7 @@ Quit LUMIX Tether and other camera apps before opening GH5 Tether; only one app 
 |---|---|
 | Space | Take photo |
 | ⌥⌘S / ⌥⌘F | Hide or show the controls / the film strip |
+| ⌘R / ⌥⌘R | Rotate live view right / left |
 | ← / → | Previous / next photo |
 | Esc | Back to live view |
 | G | Grid |

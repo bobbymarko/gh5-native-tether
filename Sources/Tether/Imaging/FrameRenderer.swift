@@ -13,6 +13,7 @@ final class FrameRenderer: @unchecked Sendable {
     private var clipping = false
     private var wantsHistogram = false
     private var wantsClean = false
+    private var rotation = Rotation.none
     /// Reads histograms and pixels as plain numbers, with no color management.
     private let measureContext = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
     private var busy = false
@@ -45,6 +46,11 @@ final class FrameRenderer: @unchecked Sendable {
         lock.lock(); wantsClean = on; lock.unlock()
     }
 
+    /// Turns live frames (not photos, which carry their own orientation).
+    func setRotation(_ rotation: Rotation) {
+        lock.lock(); self.rotation = rotation; lock.unlock()
+    }
+
     func setHistogram(_ on: Bool) {
         lock.lock(); wantsHistogram = on; lock.unlock()
     }
@@ -58,8 +64,10 @@ final class FrameRenderer: @unchecked Sendable {
         lock.unlock()
         queue.async { [self] in
             defer { lock.lock(); busy = false; lock.unlock() }
-            guard let image = CIImage(data: jpeg), let output = render(image, peaking: true, marks: true) else { return }
-            lock.lock(); let wants = wantsHistogram; let clean = wantsClean; lock.unlock()
+            lock.lock(); let wants = wantsHistogram; let clean = wantsClean; let rotation = self.rotation; lock.unlock()
+            guard let frame = CIImage(data: jpeg) else { return }
+            let image = rotation.apply(to: frame)
+            guard let output = render(image, peaking: true, marks: true) else { return }
             let histogram = wants ? self.histogram(of: graded(image)) : nil
             let plain = clean ? render(image) : nil
             DispatchQueue.main.async { completion(output, histogram, plain) }

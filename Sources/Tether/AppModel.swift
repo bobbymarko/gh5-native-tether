@@ -41,6 +41,14 @@ final class AppModel: ObservableObject {
     @Published var showClipping = UserDefaults.standard.bool(forKey: "showClipping") {
         didSet { UserDefaults.standard.set(showClipping, forKey: "showClipping"); renderer.setClipping(showClipping); refreshReview() }
     }
+    /// Live view turned clockwise, for shooting with the camera on its side.
+    @Published var rotation = Rotation(rawValue: UserDefaults.standard.integer(forKey: "rotation")) ?? .none {
+        didSet {
+            UserDefaults.standard.set(rotation.rawValue, forKey: "rotation")
+            renderer.setRotation(rotation)
+            liveCanvas.view?.showMarker(at: nil, color: nil)
+        }
+    }
     @Published var showReadout = UserDefaults.standard.bool(forKey: "showReadout") {
         didSet { UserDefaults.standard.set(showReadout, forKey: "showReadout"); if !showReadout { readout = nil } }
     }
@@ -50,6 +58,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var readout: (rgb: (Int, Int, Int), at: CGPoint)?
     private var hoverPoint: CGPoint?
     private var reviewImageBase: CGImage?
+    /// The size of the photo under review, for fitting guides to it.
+    var reviewSize: CGSize? { reviewImageBase.map { CGSize(width: $0.width, height: $0.height) } }
 
     var histogram: Histogram? { session.selectedID == nil ? liveHistogram : reviewHistogram }
 
@@ -102,6 +112,7 @@ final class AppModel: ObservableObject {
 
     init() {
         session.grader = { [renderer] in renderer.grade($0) }
+        renderer.setRotation(rotation)
 
         camera.destinationFolder = { [weak self, session] in
             MainActor.assumeIsolated { self?.stack.folder ?? self?.shootFolder ?? session.folder }
@@ -259,6 +270,7 @@ final class AppModel: ObservableObject {
         focusing = true
         let view = liveCanvas.view
         view?.showMarker(at: point, color: NSColor(Theme.text).cgColor)
+        let point = rotation.toCamera(point)
         Task { @MainActor in
             defer { self.focusing = false }
             do {
@@ -461,6 +473,7 @@ final class AppModel: ObservableObject {
     }
 
     private func balance(at point: CGPoint) {
+        let point = rotation.toCamera(point)
         cancelGrayCard()
         balancing = true
         show("Setting white balance from the gray card…")
@@ -565,7 +578,8 @@ final class AppModel: ObservableObject {
         let canvas = reviewing ? reviewCanvas.view : liveCanvas.view
         // Read the graded picture without the peaking and clipping marks, which would color the reading.
         let source: CIImage? = reviewing ? reviewImageBase.map { CIImage(cgImage: $0) } : latestJPEG.flatMap { CIImage(data: $0) }
-        guard let canvas, let point = canvas.imagePoint(location), let source,
+        guard let canvas, let shown = canvas.imagePoint(location), let source,
+              case let point = reviewing ? shown : rotation.toCamera(shown),
               let rgb = renderer.sample(source, at: point) else { readout = nil; return }
         readout = (rgb, location)
     }

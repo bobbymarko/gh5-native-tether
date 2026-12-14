@@ -48,6 +48,7 @@ struct ControlRail: View {
             // View: changes only what's on screen, never the file.
             LUTMenu()
             OverlaysMenu().padding(.top, 12)
+            RotateButton().padding(.top, 12)
             HStack(spacing: 14) {
                 RailButton(symbol: "chart.bar.fill", active: model.showHistogram, help: "Histogram (H)") { model.showHistogram.toggle() }
                 RailButton(symbol: "exclamationmark.triangle", active: model.showClipping, help: "Clipping warnings (C)") {
@@ -73,6 +74,26 @@ struct ControlRail: View {
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
         .background(Theme.chrome)
+    }
+}
+
+/// Turns live view a quarter clockwise per click, for shooting with the camera on its side. Shows how far it's turned.
+struct RotateButton: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Button { model.rotation = model.rotation.next } label: {
+            HStack(spacing: 10) {
+                RailCircle(symbol: "rotate.right", active: model.rotation != .none)
+                Text(model.rotation == .none ? "Rotate" : "Rotated \(model.rotation.label)")
+                    .foregroundStyle(model.rotation == .none ? Theme.textSecondary : Theme.text)
+                    .lineLimit(1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Rotate live view a quarter turn (⌘R; ⌥⌘R turns it back)")
+        .accessibilityLabel(model.rotation == .none ? "Rotate live view" : "Live view rotated \(model.rotation.label)")
     }
 }
 

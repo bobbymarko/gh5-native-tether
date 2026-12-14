@@ -23,6 +23,11 @@ struct TetherApp: App {
                 Button(model.showStrip ? "Hide Film Strip" : "Show Film Strip") { model.showStrip.toggle() }
                     .keyboardShortcut("f", modifiers: [.command, .option])
                 Divider()
+                Button("Rotate Live View Right") { model.rotation = model.rotation.next }
+                    .keyboardShortcut("r", modifiers: .command)
+                Button("Rotate Live View Left") { model.rotation = model.rotation.previous }
+                    .keyboardShortcut("r", modifiers: [.command, .option])
+                Divider()
             }
             CommandGroup(before: .windowList) {
                 Toggle("Client Display", isOn: Binding(

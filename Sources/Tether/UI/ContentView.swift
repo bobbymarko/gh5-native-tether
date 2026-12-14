@@ -11,7 +11,7 @@ struct ContentView: View {
     private var reviewing: Bool { model.session.selectedID != nil }
 
     private var gridAspect: CGFloat {
-        let size = model.camera.liveSize
+        let size = reviewing ? (model.reviewSize ?? .zero) : model.rotation.apply(to: model.camera.liveSize)
         return size.width > 0 && size.height > 0 ? size.width / size.height : 4.0 / 3.0
     }
 

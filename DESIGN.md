@@ -51,7 +51,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - Groups, top to bottom, separated by space alone:
   - **Camera** (what the photo will be): aperture, shutter, ISO, exposure compensation and white balance, one per line (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is in secondary text and can't be clicked. Beside them, the lock circle and under it a battery icon that fills to the level and turns red below 20%.
   - **Focus:** `MF` (the focus mode; a disabled circle, since the camera's lever sets it), `AE-L`, `AF-L`; then peaking and focus stack.
-  - **View** (changes only what's on screen, never the file): LUT circle with the LUT name beside it in tracked capitals; overlays circle with the overlays that are on (`Grid · 1:1`, or `Overlays` in secondary text when none); then histogram, clipping (warning triangle) and `RGB` readout.
+  - **View** (changes only what's on screen, never the file): LUT circle with the LUT name beside it in tracked capitals; overlays circle with the overlays that are on (`Grid · 1:1`, or `Overlays` in secondary text when none); rotate circle (`rotate.right`) with `Rotated 90°`, or `Rotate` in secondary text, turning live view a quarter clockwise per click for shooting with the camera on its side; then histogram, clipping (warning triangle) and `RGB` readout.
   - **Session:** a folder circle with the product name (`MUG-BLUE`, or `NO PRODUCT`): it opens Name Photos by Product… and Show Photos in Finder.
 - **Shutter**, at the very bottom: 66pt white disc inside a 78pt white ring with a 4pt gap. It shrinks slightly while pressed. A brief dark flash over the image confirms the shot. It's dimmed and disabled when no camera is connected.
 - Zoom isn't in the column: it lives on the picture (pinch, double-click, Z).
@@ -123,6 +123,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | ⇧ + arrows | White balance fine-tune (while white balance is open) |
 | W | White balance from a gray card |
 | ⌥⌘S / ⌥⌘F | Hide or show the controls / the film strip |
+| ⌘R / ⌥⌘R | Rotate live view right / left |
 | Click | Focus there |
 | [ / ] | Focus nearer / farther (⇧ for bigger steps, MF only) |
 | E / F | AE lock / AF lock |
