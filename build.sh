@@ -27,7 +27,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSCameraUsageDescription</key><string>GH5 Tether connects to your LUMIX camera over USB for live view and capture.</string>
+  <key>NSCameraUsageDescription</key><string>GH5 Tether connects to your GH5 over USB for live view and capture.</string>
 </dict></plist>
 PLIST
 # Sign with a stable identity so macOS remembers permissions (like camera/removable-volume access)

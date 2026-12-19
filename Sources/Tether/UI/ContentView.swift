@@ -182,7 +182,7 @@ struct EmptyState: View {
 
     private var title: String {
         if case .connecting(let name) = model.camera.state { return "Connecting to \(name)…" }
-        return "Connect your LUMIX"
+        return "Connect your GH5"
     }
 }
 

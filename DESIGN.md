@@ -1,6 +1,6 @@
 # GH5 Tether — Design
 
-A minimal Mac app for tethered shooting with a Panasonic LUMIX (built and tested on the GH5).
+A minimal Mac app for tethered shooting with the Panasonic LUMIX GH5 (other LUMIX cameras are untested).
 It does one thing: show a sharp, smooth live view, take photos, and let you glance back at them.
 
 ## Principles
@@ -146,7 +146,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | ⌘0–⌘9 | Choose a LUT |
 
 ## States
-- **Searching:** centered aperture icon, "Connect your LUMIX", and a short hint (turn it on, plug in USB, quit LUMIX Tether).
+- **Searching:** centered aperture icon, "Connect your GH5", and a short hint (turn it on, plug in USB, quit LUMIX Tether).
 - **Connecting:** same, with "Connecting to DC-GH5…".
 - **Live:** the normal layout.
 - **Camera unplugged:** back to Searching; the session's photos stay in the strip.

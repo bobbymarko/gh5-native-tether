@@ -547,7 +547,7 @@ final class CameraController: NSObject, ObservableObject {
     fileprivate func adopt(_ device: ICCameraDevice) {
         guard camera == nil else { return }
         if device.usbVendorID != 0, device.usbVendorID != Self.panasonicVendorID {
-            onError?("\(device.name ?? "This camera") isn't a Panasonic LUMIX. GH5 Tether only supports LUMIX cameras.")
+            onError?("\(device.name ?? "This camera") isn't a Panasonic camera. GH5 Tether is made for the GH5.")
             return
         }
         camera = device
