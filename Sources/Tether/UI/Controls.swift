@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The column of controls left of the picture. Every control shows its own state: camera values as text, tools as
-/// small circles (an icon, or a short name where there's no good icon) that turn accent green when on, with the
+/// small circles (an icon, or a short name where there's no good icon) that turn accent yellow when on, with the
 /// current choice beside the circle where a tool has more than on and off. Grouped top to bottom: camera, focus,
 /// view, session, then the shutter.
 struct ControlRail: View {

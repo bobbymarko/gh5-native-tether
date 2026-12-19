@@ -6,7 +6,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 ## Principles
 
 1. **The picture is the interface.** Live view fills everything between the control column and the film strip. Nothing sits on top of it but the camera's own picture and what you turn on.
-2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one neon green accent used sparingly.
+2. **Quiet chrome.** Simple, minimal, dark, modern — close in spirit to the Claude app: warm near-black surfaces, soft off-white type, one yellow accent (the iOS Camera app's) used sparingly.
 3. **Neutral where color matters.** The image area is pure neutral black so it never tints your judgment of color. Warm tones live only in the chrome around it.
 4. **Made for a laptop.** A laptop screen is wider than a 4:3 camera picture, so the controls and the film strip take the spare width at the sides instead of covering the bottom of the picture. The shutter keeps the iOS Camera look: a big white button, at the bottom of the control column.
 5. **Nothing to set up.** Plug in the camera and it connects. No mounting, no panels, no settings to redo on each launch.
@@ -47,7 +47,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 
 ### Control column (left of the picture)
 - A 180pt column in the chrome color at the left edge of the window. It starts below the window's close, minimize and zoom buttons. Text in it sits on the chrome, so it needs no shadow.
-- **One rule:** every control shows its own state, and clicking it is how you change it. Camera values are plain text. Tools are 36pt circles (white at 7% on the chrome): an SF Symbol where there's a clear one, otherwise a short name in 10pt semibold (`MF`, `AE-L`, `AF-L`, `RGB`). A circle's icon or name turns accent green while it's on. Where a tool has more than on and off, its current choice sits beside the circle in text, and clicking either opens it. Nothing is shown twice.
+- **One rule:** every control shows its own state, and clicking it is how you change it. Camera values are plain text. Tools are 36pt circles (white at 7% on the chrome): an SF Symbol where there's a clear one, otherwise a short name in 10pt semibold (`MF`, `AE-L`, `AF-L`, `RGB`). A circle's icon or name turns accent yellow while it's on. Where a tool has more than on and off, its current choice sits beside the circle in text, and clicking either opens it. Nothing is shown twice.
 - Groups, top to bottom, separated by space alone:
   - **Camera** (what the photo will be): aperture, shutter, ISO, exposure compensation and white balance, one per line (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is in secondary text and can't be clicked. Beside them, the lock circle and under it a battery icon that fills to the level and turns red below 20%.
   - **Focus:** `MF` (the focus mode; a disabled circle, since the camera's lever sets it), `AE-L`, `AF-L`; then peaking and focus stack.
@@ -83,7 +83,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - A 112pt column in the chrome color at the right edge of the window, with no hairline or border.
 - Thumbnails for this session's photos, oldest at the top. They fill the column's width edge to edge, 4:3, touching with no gap between them, and no corner frames, outlines or rings.
 - Inactive thumbnails sit at about 45% opacity. The active item is at 100%, which is the only selection indicator.
-- A tile appears the moment the shutter is pressed, before the camera has even named the file. While it waits, heavily blurred blobs drift and merge in it like mist: an off-white layer and a fainter accent-green one, at full strength so it reads as "on its way". No spinner.
+- A tile appears the moment the shutter is pressed, before the camera has even named the file. While it waits, heavily blurred blobs drift and merge in it like mist: an off-white layer and a fainter accent-yellow one, at full strength so it reads as "on its way". No spinner.
 - When the thumbnail arrives it materializes in about a second: the blobs swell until they cover the tile, the picture sharpens from a blur, and the goo fades out. Changing the LUT later just regrades the thumbnail, without the effect.
 - **The last item, at the bottom, is always live:** a tile showing the moving live view, with no dot or badge. Clicking it returns to live view; it's at full opacity while live view is showing.
 - Clicking a photo shows it large in place of the live view.
@@ -102,7 +102,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | `chrome` | `#1F1E1D` | Film strip and window chrome |
 | `text` | `#ECE9E2` | Primary text |
 | `textSecondary` | `#9C9A92` | Secondary text |
-| `accent` | `#39FF14` (neon green) | Circles and values that are on or open, current choices in lists |
+| `accent` | `#FFD60A` (iOS Camera yellow) | Circles and values that are on or open, current choices in lists |
 
 ## Type
 - SF Pro (system). Mode label 11pt semibold, uppercase, 1.2pt tracking. Empty state 17pt semibold title over 13pt secondary.
