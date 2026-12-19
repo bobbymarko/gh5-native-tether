@@ -17,6 +17,7 @@ struct TetherApp: App {
         .defaultSize(width: 1320, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) { UpdateCommands(updater: model.updater) }
             CommandGroup(before: .toolbar) {
                 Button(model.showControls ? "Hide Controls" : "Show Controls") { model.showControls.toggle() }
                     .keyboardShortcut("s", modifiers: [.command, .option])
@@ -170,6 +171,17 @@ private final class OnceReply {
         guard !sent else { return }
         sent = true
         NSApp.reply(toApplicationShouldTerminate: true)
+    }
+}
+
+/// Under About in the app menu.
+struct UpdateCommands: View {
+    @ObservedObject var updater: Updater
+
+    var body: some View {
+        Button("Check for Updates…") { updater.check(asked: true) }
+            .disabled(updater.working)
+        Toggle("Check for Updates Automatically", isOn: $updater.automatic)
     }
 }
 

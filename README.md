@@ -51,6 +51,10 @@ The live view can't show what a flash will do, so with strobes the loop is: test
 
 It runs on Apple silicon and Intel Macs.
 
+### Updates
+
+Once a day, when it opens, GH5 Tether asks GitHub whether there's a newer release. If there is, it offers to download it and reopen itself; it checks the download against GitHub's checksum first. Nothing about you or your photos is sent. Turn this off, or check by hand, in the **GH5 Tether** menu. Versions 0.1.1 and older can't do this, so update those by hand once.
+
 ## Requirements
 
 - macOS 14 or later (Liquid Glass panels on macOS 26)

@@ -63,6 +63,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 
 ## Improvements
 
+- [x] Update check against GitHub Releases, with Update / Later / Skip, then a verified download, swap and relaunch. No dependencies; signing updates with our own key (or a Developer ID) would be stronger.
 - [x] Accent changed from neon green to the iOS Camera yellow (`#FFD60A`), in the app icon too. Focus peaking keeps its own color choice, green by default.
 - [x] "Product" is now "Subject" throughout the app, so naming photos suits any kind of photography.
 - [x] Rotate live view in quarter turns (rail circle, ⌘R / ⌥⌘R) for shooting with the camera on its side. The client display, live tile and guides turn with it; clicks for focus, the gray card and the RGB readout map back to the camera's own frame. Photos already carry the camera's orientation, so review isn't turned.

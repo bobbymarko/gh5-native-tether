@@ -14,6 +14,7 @@ final class AppModel: ObservableObject {
     let luts = LUTStore()
     let renderer = FrameRenderer()
 
+    let updater = Updater()
     let liveCanvas = CanvasHandle()
     let reviewCanvas = CanvasHandle()
 
@@ -46,6 +47,11 @@ final class AppModel: ObservableObject {
         didSet {
             UserDefaults.standard.set(rotation.rawValue, forKey: "rotation")
             renderer.setRotation(rotation)
+        updater.onMessage = { [weak self] in self?.show($0) }
+        updater.isBusy = { [weak self] in
+            guard let self else { return false }
+            return self.stack.isRunning || self.session.shots.contains { $0.downloading }
+        }
             liveCanvas.view?.showMarker(at: nil, color: nil)
         }
     }
@@ -220,6 +226,7 @@ final class AppModel: ObservableObject {
         #endif
         camera.start()
         installKeys()
+        updater.checkAtLaunch()
     }
 
     // MARK: Actions
@@ -590,7 +597,7 @@ final class AppModel: ObservableObject {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             let mods = event.modifierFlags.intersection([.command, .option, .control])
-            guard mods.isEmpty, !(NSApp.keyWindow?.firstResponder is NSTextView) else { return event }
+            guard mods.isEmpty, NSApp.modalWindow == nil, !(NSApp.keyWindow?.firstResponder is NSTextView) else { return event }
             switch event.keyCode {
             case 49: self.capture(); return nil                                   // space
             case 123...126 where self.activeSetting == .whiteBalance && event.modifierFlags.contains(.shift):

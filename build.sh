@@ -3,6 +3,10 @@
 set -e
 cd "$(dirname "$0")"
 # ARCHS="arm64 x86_64" builds a universal app; SIGN_IDENTITY=- signs ad hoc (for release builds).
+# RELEASE=1 marks a release build, which checks GitHub for updates by itself. VERSION defaults to the newest tag.
+VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+VERSION="${VERSION:-0.0.0}"
+[ "$RELEASE" = 1 ] && RELEASE_FLAG="<true/>" || RELEASE_FLAG="<false/>"
 ARCH_FLAGS=""; for a in ${ARCHS:-}; do ARCH_FLAGS="$ARCH_FLAGS --arch $a"; done
 swift build -c release --product Tether $ARCH_FLAGS
 BIN="$(swift build -c release --product Tether $ARCH_FLAGS --show-bin-path)/Tether"
@@ -20,8 +24,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>io.github.bobbymarko.gh5tether</string>
   <key>CFBundleExecutable</key><string>GH5 Tether</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>${VERSION:-0.1.0}</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>${BUILD_NUMBER:-1}</string>
+  <key>GH5ReleaseBuild</key>${RELEASE_FLAG}
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>

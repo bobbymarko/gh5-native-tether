@@ -151,6 +151,11 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Live:** the normal layout.
 - **Camera unplugged:** back to Searching; the session's photos stay in the strip.
 
+## Updates
+- Release builds ask GitHub for the latest release when they open, at most once a day. Copies built from source only check when asked.
+- A new version shows a standard dialog: `Update`, `Later`, `Skip This Version`. Being offline at launch says nothing; checking by hand (app menu ▸ Check for Updates…) always answers in a dialog.
+- Updating downloads the zip, checks it against GitHub's SHA-256, the app's identifier, version and signature, waits for a photo download or focus stack to finish, then swaps the app and reopens it. If it can't (a read-only folder, say), it offers the download page.
+
 ## Files
 - Photos are saved with the camera's own file names to `~/Pictures/GH5 Tether/<yyyy-mm-dd>/`, or as `<subject>_001.RW2` in `<yyyy-mm-dd>/<subject>/` when named by subject.
 - Ratings go to XMP sidecars beside the photo: `name.xmp` and `name.RW2.xmp`.
