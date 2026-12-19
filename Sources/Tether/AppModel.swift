@@ -299,7 +299,7 @@ final class AppModel: ObservableObject {
     }
 
     /// The camera draws its zebras into live view, sharp whatever the focus, so they'd fool the focus search. They
-    /// crawl from frame to frame while a product on a table doesn't, so look for change at the point over 0.2 s
+    /// crawl from frame to frame while a subject on a table doesn't, so look for change at the point over 0.2 s
     /// (a quarter and a half of the stripes' cycle).
     private func zebras(at point: CGPoint) async -> Bool {
         guard let first = latestJPEG else { return false }
@@ -342,7 +342,7 @@ final class AppModel: ObservableObject {
 
     // MARK: Naming and culling
 
-    /// Where new photos go: the day's folder, or the product's folder inside it.
+    /// Where new photos go: the day's folder, or the subject's folder inside it.
     var shootFolder: URL { naming.folder(in: session.folder) }
 
     /// Rates the photo under review, or the latest one in live view. 0 clears, -1 rejects; the same rating again clears it.

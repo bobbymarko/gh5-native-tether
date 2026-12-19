@@ -1,20 +1,21 @@
 import AppKit
 import Foundation
 
-/// Names downloads after the product being shot: `mug-blue_001.RW2`, one folder per product.
+/// Names downloads after the subject being shot: `old-pier_001.RW2`, one folder per subject.
 @MainActor
 final class Naming: ObservableObject {
-    /// The product name as typed, or "" for none (camera file names, straight into the day's folder).
-    @Published var product = UserDefaults.standard.string(forKey: "product") ?? "" {
-        didSet { UserDefaults.standard.set(product, forKey: "product"); numbers = [:] }
+    /// The subject name as typed, or "" for none (camera file names, straight into the day's folder).
+    /// Version 0.1.0 saved it as "product".
+    @Published var subject = UserDefaults.standard.string(forKey: "subject") ?? UserDefaults.standard.string(forKey: "product") ?? "" {
+        didSet { UserDefaults.standard.set(subject, forKey: "subject"); numbers = [:] }
     }
 
     /// The camera's file stem → the number given to it, so a RAW and its JPEG share a number.
     private var numbers: [String: Int] = [:]
 
-    /// The product name made safe for a file name: spaces become dashes, path characters are dropped.
+    /// The subject name made safe for a file name: spaces become dashes, path characters are dropped.
     var slug: String {
-        let cleaned = product.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = subject.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: " ", with: "-")
             .filter { !"/:\\\0".contains($0) }
         return cleaned.hasPrefix(".") ? String(cleaned.drop(while: { $0 == "." })) : cleaned
@@ -36,18 +37,18 @@ final class Naming: ObservableObject {
         return ext.isEmpty ? name : "\(name).\(ext)"
     }
 
-    /// One more than the highest number already used for this product in the folder (and its stack folders).
+    /// One more than the highest number already used for this subject in the folder (and its stack folders).
     private func nextNumber(in folder: URL, slug: String) -> Int {
         let prefix = slug + "_"
         var highest = numbers.values.max() ?? 0
         let fm = FileManager.default
         var files = (try? fm.contentsOfDirectory(atPath: folder.path)) ?? []
-        // Stacks live one level down, inside the product folder.
-        let productFolder = folder.lastPathComponent.hasPrefix("Stack ") ? folder.deletingLastPathComponent() : folder
-        for sub in (try? fm.contentsOfDirectory(atPath: productFolder.path)) ?? [] where sub.hasPrefix("Stack ") {
-            files += (try? fm.contentsOfDirectory(atPath: productFolder.appendingPathComponent(sub).path)) ?? []
+        // Stacks live one level down, inside the subject folder.
+        let subjectFolder = folder.lastPathComponent.hasPrefix("Stack ") ? folder.deletingLastPathComponent() : folder
+        for sub in (try? fm.contentsOfDirectory(atPath: subjectFolder.path)) ?? [] where sub.hasPrefix("Stack ") {
+            files += (try? fm.contentsOfDirectory(atPath: subjectFolder.appendingPathComponent(sub).path)) ?? []
         }
-        files += (try? fm.contentsOfDirectory(atPath: productFolder.path)) ?? []
+        files += (try? fm.contentsOfDirectory(atPath: subjectFolder.path)) ?? []
         for file in files where file.hasPrefix(prefix) {
             let digits = (file.dropFirst(prefix.count) as Substring).prefix { $0.isNumber }
             if let n = Int(digits) { highest = max(highest, n) }
@@ -55,20 +56,20 @@ final class Naming: ObservableObject {
         return highest + 1
     }
 
-    /// Asks for a product name. An empty name goes back to the camera's file names.
+    /// Asks for a subject name. An empty name goes back to the camera's file names.
     func ask() {
         let alert = NSAlert()
-        alert.messageText = "Product"
-        alert.informativeText = "Photos are named after it, like mug-blue_001.RW2, in a folder of their own. Leave it empty to keep the camera's file names."
-        let field = NSTextField(string: product)
-        field.placeholderString = "mug-blue"
+        alert.messageText = "Subject"
+        alert.informativeText = "What you're shooting: a person, a place, a product, an event. Photos are named after it, like old-pier_001.RW2, in a folder of their own. Leave it empty to keep the camera's file names."
+        let field = NSTextField(string: subject)
+        field.placeholderString = "old-pier"
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
         alert.accessoryView = field
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        product = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        subject = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

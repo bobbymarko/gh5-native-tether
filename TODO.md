@@ -63,6 +63,7 @@ Panasonic property codes for ISO (`0x02000020`), shutter (`0x02000030`), apertur
 
 ## Improvements
 
+- [x] "Product" is now "Subject" throughout the app, so naming photos suits any kind of photography.
 - [x] Rotate live view in quarter turns (rail circle, ⌘R / ⌥⌘R) for shooting with the camera on its side. The client display, live tile and guides turn with it; clicks for focus, the gray card and the RGB readout map back to the camera's own frame. Photos already carry the camera's orientation, so review isn't turned.
 - [x] Downloadable build: `release.sh` makes a universal, ad hoc signed zip for GitHub Releases, and the README explains getting past Gatekeeper until there's a Developer ID. The app's identifier is `io.github.bobbymarko.gh5tether` and its folders are called GH5 Tether; a Mac that ran the old `com.local.tether` build gets its settings, LUTs and overlay template carried over once.
 - [ ] Sign with a Developer ID and notarize releases (needs the Apple Developer Program).

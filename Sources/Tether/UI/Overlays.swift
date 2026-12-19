@@ -3,7 +3,7 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Crop guides for common product-photo shapes.
+/// Crop guides for common photo shapes.
 enum CropRatio: String, CaseIterable, Identifiable {
     case none, square, fourFive, twoThree, threeTwo, sixteenNine
     var id: String { rawValue }

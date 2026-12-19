@@ -81,7 +81,7 @@ struct TetherApp: App {
                     ForEach(PeakingColor.allCases) { Text($0.title).tag($0) }
                 }
                 Divider()
-                Button(model.naming.slug.isEmpty ? "Name Photos by Product…" : "Change Product…") { model.naming.ask() }
+                Button(model.naming.slug.isEmpty ? "Name Photos by Subject…" : "Change Subject…") { model.naming.ask() }
                     .keyboardShortcut("n")
                 Menu("Rate Photo") {
                     ForEach(1...5, id: \.self) { n in

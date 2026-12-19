@@ -33,7 +33,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 │ (⧉) Grid     │                                    │▓▓▓▓▓▓▓│
 │ (▮)(⚠)(RGB)  │                                    │▓▓▓▓▓▓▓│
 │              │                                    │▓▓▓▓▓▓▓│
-│ (▢) MUG-BLUE │                                    │▓▓▓▓▓▓▓│  session
+│ (▢) OLD-PIER │                                    │▓▓▓▓▓▓▓│  session
 │      ◯       │                                    │▓LIVE▓▓│  shutter at the very bottom
 └──────────────┴────────────────────────────────────┴───────┘
    controls                                          film strip
@@ -52,7 +52,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
   - **Camera** (what the photo will be): aperture, shutter, ISO, exposure compensation and white balance, one per line (`f/2.8`, `1/125`, `ISO 400`, `±0`, `5500K`). No labels, boxes or dividers. A value the camera's mode doesn't allow changing is in secondary text and can't be clicked. Beside them, the lock circle and under it a battery icon that fills to the level and turns red below 20%.
   - **Focus:** `MF` (the focus mode; a disabled circle, since the camera's lever sets it), `AE-L`, `AF-L`; then peaking and focus stack.
   - **View** (changes only what's on screen, never the file): LUT circle with the LUT name beside it in tracked capitals; overlays circle with the overlays that are on (`Grid · 1:1`, or `Overlays` in secondary text when none); rotate circle (`rotate.right`) with `Rotated 90°`, or `Rotate` in secondary text, turning live view a quarter clockwise per click for shooting with the camera on its side; then histogram, clipping (warning triangle) and `RGB` readout.
-  - **Session:** a folder circle with the product name (`MUG-BLUE`, or `NO PRODUCT`): it opens Name Photos by Product… and Show Photos in Finder.
+  - **Session:** a folder circle with the subject (`OLD-PIER`, or `NO SUBJECT`): it opens Name Photos by Subject… and Show Photos in Finder.
 - **Shutter**, at the very bottom: 66pt white disc inside a 78pt white ring with a 4pt gap. It shrinks slightly while pressed. A brief dark flash over the image confirms the shot. It's dimmed and disabled when no camera is connected.
 - Zoom isn't in the column: it lives on the picture (pinch, double-click, Z).
 - **Scrubber:** clicking a value opens a vertical list of its options over the picture's left edge, the current value in the accent color level with the value in the column, top and bottom fading out, on a soft dark fade from the left edge so it reads over bright subjects. Click an option, or use ↑/↓, to change it. Esc or clicking the value again closes it. White balance is one list: presets, then Kelvin from 2500K to 10000K in 100K steps.
@@ -63,7 +63,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Focus:** click the live picture to focus. A thin box marks the point (off-white while focusing, accent when done, then fades). The focus mode is the `MF` circle in the control column.
 - **Exposure checks:** a histogram in a small glass panel at the top right (red, green and blue drawn additively, so where they overlap it's white); clipping warnings painted over the picture (blown highlights red, crushed shadows blue); and an RGB readout beside the pointer, `R 222  G 211  B 214`, in semibold monospaced digits with the tight text shadow. All three are measured on the graded picture. They're circles in the control column's view group and in the menu bar's Overlays menu, on H, C and I.
 - **Battery:** an icon beside the camera values that fills to the level, red below 20%. A message warns at 20% and again at 10%.
-- **Product name:** the name shows beside the folder circle in tracked capitals (`MUG-BLUE`), in primary text; click it to change it.
+- **Subject:** what's being shot (a person, a place, a product, an event). It shows beside the folder circle in tracked capitals (`OLD-PIER`), in primary text; click it to change it.
 - **Ratings in the strip:** stars in the accent color at the bottom left of a tile; a rejected tile is darkened with an × in the middle. Tiles touch, with no gaps.
 - **Client display:** a second window with nothing but the picture, fitted on black: live view, or the photo being reviewed. No controls, peaking, clipping marks or overlays. On a second display it fills the screen with no title bar; with one display it's a plain window you can drag or make full screen. Esc closes it.
 - **Overlays** (`square.on.square.dashed`, accent when any overlay is on, the ones that are on named beside it): a menu with Grid, Ghost (latest or pinned shot at 25/40/60%), Pin Shot as Reference, Crop Guide (1:1, 4:5, 2:3, 3:2, 16:9: outside the crop is dimmed, the edge a thin white line), Margins (5% / 10%, dashed), and a Template Overlay (a PNG with transparency, fitted over the picture). The same items are in the menu bar's Overlays menu.
@@ -137,7 +137,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 | 1–5 / 0 | Star the photo under review (or the latest), clear stars |
 | X | Reject |
 | V | Review each photo as it downloads (for strobes) |
-| ⌘N | Name photos by product |
+| ⌘N | Name photos by subject |
 | ⌘E | Open in the chosen editor |
 | ⇧⌘D | Client display |
 | R | Pin or unpin the selected (or latest) shot as the ghost |
@@ -152,7 +152,7 @@ It does one thing: show a sharp, smooth live view, take photos, and let you glan
 - **Camera unplugged:** back to Searching; the session's photos stay in the strip.
 
 ## Files
-- Photos are saved with the camera's own file names to `~/Pictures/GH5 Tether/<yyyy-mm-dd>/`, or as `<product>_001.RW2` in `<yyyy-mm-dd>/<product>/` when named by product.
+- Photos are saved with the camera's own file names to `~/Pictures/GH5 Tether/<yyyy-mm-dd>/`, or as `<subject>_001.RW2` in `<yyyy-mm-dd>/<subject>/` when named by subject.
 - Ratings go to XMP sidecars beside the photo: `name.xmp` and `name.RW2.xmp`.
 - With a drop folder chosen, each download is also copied there (a name clash gets `-2`, `-3`).
 - Imported LUTs are copied to `~/Library/Application Support/GH5 Tether/LUTs/`.

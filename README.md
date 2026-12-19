@@ -12,7 +12,7 @@ It talks to the camera through macOS's own camera service (ImageCaptureCore), so
 - **Focus stacking:** mark near and far, choose a number of shots, and GH5 Tether walks focus between them.
 - **Consistency:** a ghost of the last or a pinned shot over live view, crop and margin guides, and your own PNG overlay.
 - **Exposure checks:** histogram, clipping warnings, and an RGB readout under the pointer.
-- **Naming and culling:** name photos by product (`mug-blue_001.RW2`), star or reject them, written to XMP sidecars for Lightroom and darktable.
+- **Naming and culling:** name photos by subject (`old-pier_001.RW2`), star or reject them, written to XMP sidecars for Lightroom and darktable.
 - **Strobes:** review each photo as it downloads.
 - **Handoff:** open in darktable or another editor, or copy each photo into a Lightroom Auto Import folder.
 - **Client display:** a clean full-screen picture on a second monitor.

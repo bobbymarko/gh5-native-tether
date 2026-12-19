@@ -61,7 +61,7 @@ struct ControlRail: View {
             Spacer(minLength: 24)
 
             // Session.
-            ProductMenu()
+            SubjectMenu()
             ShutterButton(enabled: model.camera.isLive) { model.capture() }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
@@ -158,18 +158,18 @@ struct BatteryIcon: View {
     }
 }
 
-/// The product photos are named after, with the session folder: rename, or show the photos in Finder.
-struct ProductMenu: View {
+/// The subject photos are named after, with the session folder: rename, or show the photos in Finder.
+struct SubjectMenu: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
         Menu {
-            Button("Name Photos by Product…") { model.naming.ask() }
+            Button("Name Photos by Subject…") { model.naming.ask() }
             Button("Show Photos in Finder") { model.session.revealFolder() }
         } label: {
             HStack(spacing: 10) {
                 RailCircle(symbol: "folder")
-                Text(model.naming.slug.isEmpty ? "NO PRODUCT" : model.naming.slug.uppercased())
+                Text(model.naming.slug.isEmpty ? "NO SUBJECT" : model.naming.slug.uppercased())
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(1.2)
                     .foregroundStyle(model.naming.slug.isEmpty ? Theme.textSecondary : Theme.text)
@@ -181,7 +181,7 @@ struct ProductMenu: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .help("Product name and photo folder (⌘N to rename)")
+        .help("Subject and photo folder (⌘N to rename)")
     }
 }
 

@@ -17,7 +17,7 @@ final class ZoomCanvasView: NSView {
     private let ghostLayer = CALayer()
     private let templateLayer = CALayer()
 
-    /// A reference photo drawn semi-transparently over the image, for matching a product line's framing.
+    /// A reference photo drawn semi-transparently over the image, for matching the framing of earlier shots.
     var ghost: CGImage? { didSet { setContents(ghostLayer, ghost) } }
     var ghostOpacity: Float = 0.4 { didSet { ghostLayer.opacity = ghostOpacity } }
     /// A PNG template (with transparency) drawn over the image, fitted to it.
